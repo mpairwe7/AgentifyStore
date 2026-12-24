@@ -1,0 +1,247 @@
+{
+  "schemaVersion": "1.0.0",
+  "currency": "USD",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "products": [
+    {
+      "id": "prod_edge_node_x4",
+      "sku": "AFS-EN-X400",
+      "name": "NeuroNode Edge X4 Compute Kit",
+      "category": "compute",
+      "tagline": "Silent 64 TOPS desk node tuned for local agent runtimes",
+      "description": "Fanless aluminum edge workstation with 32 GB unified memory, dual 2.5 GbE ports, and hardware TPM 2.0 for signed local tool execution and Otari self-hosting.",
+      "priceCents": 34900,
+      "minFloorCents": 29600,
+      "stock": 14,
+      "weightGrams": 920,
+      "bundleTags": ["creator-desk", "edge-ai", "otari-host"],
+      "specs": {
+        "NPU": "64 TOPS INT8",
+        "Memory": "32 GB LPDDR5X",
+        "Power": "18 W USB-PD",
+        "Security": "TPM 2.0 / Ed25519"
+      },
+      "artworkVariant": "compute-cube"
+    },
+    {
+      "id": "prod_edge_mini_s2",
+      "sku": "AFS-EN-S200",
+      "name": "MicroSan Pocket Node S2",
+      "category": "compute",
+      "tagline": "Palm-sized NPU gateway for portable MCP servers",
+      "description": "Pocketable aluminum compute bridge with 16 GB RAM, 512 GB NVMe storage, and Wi-Fi 7. Pre-flashed with a minimal container runtime for home lab agents.",
+      "priceCents": 19900,
+      "minFloorCents": 16900,
+      "stock": 28,
+      "weightGrams": 310,
+      "bundleTags": ["edge-ai", "portable", "otari-host"],
+      "specs": {
+        "NPU": "28 TOPS INT8",
+        "Memory": "16 GB LPDDR5",
+        "Storage": "512 GB NVMe",
+        "Ports": "2x USB4, 1x 2.5GbE"
+      },
+      "artworkVariant": "pocket-node"
+    },
+    {
+      "id": "prod_array_mic_m1",
+      "sku": "AFS-AU-M100",
+      "name": "PulseArray Beamforming Desk Mic",
+      "category": "audio",
+      "tagline": "Four-capsule voice front-end with hardware mute latch",
+      "description": "Low-latency USB-C beamforming microphone engineered for hands-free agent conversations. Physical relay disconnects capsule power with an amber indicator.",
+      "priceCents": 12900,
+      "minFloorCents": 10800,
+      "stock": 22,
+      "weightGrams": 440,
+      "bundleTags": ["creator-desk", "voice", "studio"],
+      "specs": {
+        "Capsules": "4x MEMS Cardioid",
+        "Sample Rate": "48 kHz / 24-bit",
+        "Mute": "Physical Relay",
+        "Mount": "1/4-20 + Weighted Base"
+      },
+      "artworkVariant": "beam-mic"
+    },
+    {
+      "id": "prod_studio_dac_h2",
+      "sku": "AFS-AU-H200",
+      "name": "ClearCue Studio Monitor DAC",
+      "category": "audio",
+      "tagline": "Balanced desk DAC with instant voice-ducking dial",
+      "description": "CNC-anodized DAC and headphone amplifier with dual-output switching and tactile rotary detent for live audio monitoring during voice sessions.",
+      "priceCents": 15900,
+      "minFloorCents": 13500,
+      "stock": 17,
+      "weightGrams": 510,
+      "bundleTags": ["creator-desk", "studio"],
+      "specs": {
+        "SNR": "124 dB A-weighted",
+        "Outputs": "4.4 mm Bal / 6.35 mm",
+        "Input": "USB-C Class 2",
+        "Chassis": "Milled 6061 Aluminum"
+      },
+      "artworkVariant": "studio-dac"
+    },
+    {
+      "id": "prod_eink_deck_d1",
+      "sku": "AFS-IN-D100",
+      "name": "GlyphPad E-Ink Agent Console",
+      "category": "input",
+      "tagline": "Glare-free 7-inch status slate with 6 hardware approve keys",
+      "description": "Reflective monochrome E-Ink desk companion that surfaces pending approvals, budget caps, and active agent hops with zero blue-light distraction.",
+      "priceCents": 17900,
+      "minFloorCents": 15200,
+      "stock": 12,
+      "weightGrams": 380,
+      "bundleTags": ["creator-desk", "security", "studio"],
+      "specs": {
+        "Display": "7.0 in 300 PPI E-Ink",
+        "Keys": "6x Hot-Swap Tactile",
+        "Battery": "30-day Standby",
+        "Link": "USB-C / BLE 5.4"
+      },
+      "artworkVariant": "eink-console"
+    },
+    {
+      "id": "prod_split_mech_k7",
+      "sku": "AFS-IN-K700",
+      "name": "KeyBridge 75 Low-Profile Mechanical",
+      "category": "input",
+      "tagline": "Silent tactile board with dedicated mandate-sign chord",
+      "description": "Gasket-mounted 75% mechanical keyboard featuring PBT keycaps, programmable QMK firmware, and a recessed side key dedicated to human confirmation prompts.",
+      "priceCents": 14900,
+      "minFloorCents": 12600,
+      "stock": 19,
+      "weightGrams": 780,
+      "bundleTags": ["creator-desk", "studio"],
+      "specs": {
+        "Layout": "75% ANSI (84 keys)",
+        "Switches": "Tactile Silent 45g",
+        "Firmware": "QMK / VIA Open",
+        "Connection": "USB-C / 2.4 GHz"
+      },
+      "artworkVariant": "mech-board"
+    },
+    {
+      "id": "prod_fido_key_p2",
+      "sku": "AFS-SE-P200",
+      "name": "VaultSig AP2 Hardware Signer",
+      "category": "security",
+      "tagline": "FIDO2 + Ed25519 authenticator for checkout mandates",
+      "description": "Waterproof USB-C and NFC security key engineered to sign AP2 Checkout and Payment Mandates locally with a required capacitive human touch.",
+      "priceCents": 6900,
+      "minFloorCents": 5800,
+      "stock": 45,
+      "weightGrams": 18,
+      "bundleTags": ["security", "portable", "edge-ai"],
+      "specs": {
+        "Algorithms": "Ed25519, ES256, FIDO2",
+        "Interface": "USB-C + NFC",
+        "Rating": "IP68 Sealed",
+        "Verification": "Touch Presence"
+      },
+      "artworkVariant": "fido-key"
+    },
+    {
+      "id": "prod_privacy_cam_v1",
+      "sku": "AFS-SE-V100",
+      "name": "ShutterLock 4K Desk Camera",
+      "category": "security",
+      "tagline": "Auto-sliding steel privacy leaf with onboard person blur",
+      "description": "Precision 4K webcam featuring a motorized anodized shutter synced to active microphone/camera grants and on-sensor HDR processing.",
+      "priceCents": 13900,
+      "minFloorCents": 11800,
+      "stock": 15,
+      "weightGrams": 240,
+      "bundleTags": ["creator-desk", "security", "studio"],
+      "specs": {
+        "Sensor": "1/1.5 in CMOS 4K30",
+        "Shutter": "Motorized Steel Leaf",
+        "FOV": "82 deg Low-Distortion",
+        "Mount": "Magnetic Clamp"
+      },
+      "artworkVariant": "privacy-cam"
+    },
+    {
+      "id": "prod_dock_tb5_c1",
+      "sku": "AFS-AC-C100",
+      "name": "LinkHub 140W Desk Power Dock",
+      "category": "power",
+      "tagline": "Single-cable Thunderbolt 5 hub with per-port watt meter",
+      "description": "Consolidate compute nodes, audio, and displays with 140 W EPR charging and live telemetry exposed over USB HID for local power-budget agents.",
+      "priceCents": 21900,
+      "minFloorCents": 18600,
+      "stock": 11,
+      "weightGrams": 680,
+      "bundleTags": ["creator-desk", "edge-ai", "otari-host"],
+      "specs": {
+        "Power Delivery": "140 W Host + 3x 30 W",
+        "Bandwidth": "120 Gbps Asymmetric",
+        "Ethernet": "2.5 GbE RJ45",
+        "Telemetry": "HID Wattage Stream"
+      },
+      "artworkVariant": "power-dock"
+    },
+    {
+      "id": "prod_ups_pack_b3",
+      "sku": "AFS-AC-B300",
+      "name": "HoldFast LiFePO4 Mini UPS",
+      "category": "power",
+      "tagline": "3-hour silent failover battery for edge gateways",
+      "description": "Zero-transfer-time DC backup pack keeping NeuroNode routers and home Otari gateways online through brownouts and ISP resets.",
+      "priceCents": 9900,
+      "minFloorCents": 8400,
+      "stock": 21,
+      "weightGrams": 1150,
+      "bundleTags": ["edge-ai", "otari-host"],
+      "specs": {
+        "Chemistry": "LiFePO4 96 Wh",
+        "Cycles": "3000+ to 80%",
+        "Switchover": "0 ms Inline DC",
+        "Outputs": "USB-C PD 100 W / 12 V"
+      },
+      "artworkVariant": "mini-ups"
+    },
+    {
+      "id": "prod_braid_kit_w1",
+      "sku": "AFS-AC-W100",
+      "name": "SignalWeave USB4 Braided Loom",
+      "category": "accessories",
+      "tagline": "Three color-coded 240 W cables with magnetic desk anchors",
+      "description": "Shielded 40 Gbps data cables wrapped in aramid-reinforced jacket with anodized strain reliefs and reusable magnetic cable combs.",
+      "priceCents": 4900,
+      "minFloorCents": 3900,
+      "stock": 60,
+      "weightGrams": 190,
+      "bundleTags": ["creator-desk", "portable", "studio"],
+      "specs": {
+        "Lengths": "0.5 m, 1.0 m, 1.8 m",
+        "Power": "240 W EPR Certified",
+        "Data": "40 Gbps USB4 Gen 3",
+        "Anchors": "3x Silicone/Mag"
+      },
+      "artworkVariant": "cable-loom"
+    },
+    {
+      "id": "prod_acoustic_tile_a6",
+      "sku": "AFS-ST-A600",
+      "name": "QuietFrame Acoustic Desk Divider",
+      "category": "accessories",
+      "tagline": "Recycled felt baffle reducing desk echo for voice agents",
+      "description": "Freestanding clamp-free acoustic wing crafted from 60% recycled PET felt. Cuts desktop reflections so beamforming mics stay crisp in open offices.",
+      "priceCents": 7900,
+      "minFloorCents": 6500,
+      "stock": 26,
+      "weightGrams": 1020,
+      "bundleTags": ["voice", "studio", "creator-desk"],
+      "specs": {
+        "NRC Rating": "0.80 @ 1 kHz",
+        "Dimensions": "60 x 36 x 2.4 cm",
+        "Material": "Recycled PET Felt",
+        "Finish": "Slate / Emerald Edge"
+      },
+      "artworkVariant": "acoustic-panel"
+    }
+  ]
+}

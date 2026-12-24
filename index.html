@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="AgentifyStore — Open Agentic Web (OAW 0.3) storefront with Neuro SAN multi-agent runtime, Mozilla Otari routing, signed A2A/UCP/ARD manifests, AP2 checkout mandates, and WebMCP."
+    />
+    <title>AgentifyStore — Open Agentic Web Commerce Runtime</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Nunito+Sans:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="agent-manifest" href="/agent-manifest.json" type="application/json" />
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json" />
+    <link rel="ucp" href="/.well-known/ucp" type="application/json" />
+  </head>
+  <body class="bg-canvas text-ink antialiased selection:bg-emerald-200 selection:text-emerald-950">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "name": "agentifystore",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open Agentic Web (Dec 2026) browser-native agentic e-commerce storefront with Neuro SAN, Mozilla Otari, A2A, UCP, AP2, ARD, AgentFacts, and WebMCP.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build:artifacts": "tsx scripts/build-artifacts.ts",
+    "build:runtime": "vite build --config vite.runtime.config.ts",
+    "build": "npm run build:artifacts && npm run build:runtime && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:server": "python3 -m unittest discover -s server/tests -v",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
