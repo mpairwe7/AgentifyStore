@@ -1,0 +1,486 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createUserApprovalMandates } from '../crypto/ap2';
+import type { ManifestVerificationResult } from '../crypto/jws';
+import { PUBLIC_CATALOG, type CatalogFilter } from '../domain/catalog';
+import type { CartItem, OrderReceipt, ProductId } from '../domain/types';
+import { AgentifyRuntime, type PendingApprovalRequest, type TraceRecord } from '../runtime/orchestrator';
+import { DEFAULT_OTARI_CONFIG, type OtariPublicConfig } from '../runtime/otari';
+import type { PeerConsentGrant, PeerFirewallReport, PeerLinkDescriptor } from '../runtime/peers';
+import { registerWebMcpTools, type WebMcpRegistrationStatus } from '../runtime/webmcp';
+import { createPersistenceStore, PERSISTENCE_KEYS } from '../storage/persistence';
+import type { ConciergeMessage } from '../components/AgentConciergePanel';
+
+const INITIAL_MESSAGE: ConciergeMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  text: 'Welcome to AgentifyStore. Routine catalog, cart, and negotiation tasks run locally with zero LLM tokens. Checkout always pauses for your ECDSA P-256 AP2 signature.',
+  agentHops: ['store_concierge'],
+  tokens: 0,
+  latencyMs: 0,
+};
+
+export function useAgentifyStore() {
+  const runtimeRef = useRef<AgentifyRuntime | null>(null);
+  if (!runtimeRef.current) {
+    runtimeRef.current = new AgentifyRuntime();
+  }
+  const msgSeqRef = useRef(0);
+  const storeRef = useRef(createPersistenceStore());
+
+  const [revision, setRevision] = useState(0);
+  const bump = useCallback(() => setRevision((r) => r + 1), []);
+
+  const [filter, setFilter] = useState<CatalogFilter>({ category: 'all', query: '', sort: 'featured' });
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [messages, setMessages] = useState<ConciergeMessage[]>([INITIAL_MESSAGE]);
+  const [conciergeBusy, setConciergeBusy] = useState(false);
+
+  const [manifestVerified, setManifestVerified] = useState<'loading' | 'verified' | 'failed'>('loading');
+  const [webMcpStatus, setWebMcpStatus] = useState<WebMcpRegistrationStatus | null>(null);
+
+  const [pendingApproval, setPendingApproval] = useState<PendingApprovalRequest | null>(null);
+  const [completedReceipt, setCompletedReceipt] = useState<OrderReceipt | null>(null);
+  const [signingApproval, setSigningApproval] = useState(false);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
+
+  const [otariConfig, setOtariConfig] = useState<OtariPublicConfig>(DEFAULT_OTARI_CONFIG);
+  const [hasVirtualKey, setHasVirtualKey] = useState(false);
+  const [otariTestStatus, setOtariTestStatus] = useState<string | null>(null);
+  const [testingOtari, setTestingOtari] = useState(false);
+
+  const [peerBusyId, setPeerBusyId] = useState<string | null>(null);
+  const [peerStatusMessage, setPeerStatusMessage] = useState<string | null>(null);
+  const [peerErrorMessage, setPeerErrorMessage] = useState<string | null>(null);
+  const [lastFirewallReport, setLastFirewallReport] = useState<PeerFirewallReport | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let disposeWebMcp: (() => void) | undefined;
+    const runtime = runtimeRef.current!;
+    const store = storeRef.current;
+
+    runtime.slyData.set('paymentToken', 'tok_demo_sandbox_local_only');
+    runtime.slyData.set('shippingAddress', '742 Evergreen Demo Blvd (sly_data)');
+    runtime.slyData.set('customerEmail', 'judge-demo@agentifystore.example');
+
+    async function bootstrap() {
+      const [savedCart, savedOtari, savedKey, savedOrders, savedNonces, savedConsents, savedTraces] = await Promise.all([
+        store.get<CartItem[]>(PERSISTENCE_KEYS.cart),
+        store.get<OtariPublicConfig>(PERSISTENCE_KEYS.otariPublicConfig),
+        store.get<string>(PERSISTENCE_KEYS.otariVirtualKeyLocalOnly),
+        store.get<OrderReceipt[]>(PERSISTENCE_KEYS.orders),
+        store.get<string[]>(PERSISTENCE_KEYS.usedNonces),
+        store.get<PeerConsentGrant[]>(PERSISTENCE_KEYS.peerConsents),
+        store.get<TraceRecord[]>(PERSISTENCE_KEYS.traces),
+      ]);
+
+      if (!active) return;
+      if (savedOtari) {
+        setOtariConfig(savedOtari);
+        runtime.otari.updateConfig(savedOtari, savedKey ?? '');
+      }
+      if (savedKey) {
+        runtime.slyData.set('otariApiKey', savedKey);
+        setHasVirtualKey(true);
+      }
+      runtime.hydrate({
+        ...(savedCart ? { cart: savedCart } : {}),
+        ...(savedOrders ? { orders: savedOrders } : {}),
+        ...(savedNonces ? { usedNonces: savedNonces } : {}),
+        ...(savedConsents ? { consents: savedConsents } : {}),
+        ...(savedTraces ? { traces: savedTraces } : {}),
+      });
+
+      try {
+        const loaded = await runtime.loadFromOrigin();
+        if (!active) return;
+        setManifestVerified(
+          loaded.manifestVerification.ok && loaded.linksVerification.ok ? 'verified' : 'failed',
+        );
+      } catch {
+        if (!active) return;
+        setManifestVerified('failed');
+      }
+
+      const mcp = await registerWebMcpTools(runtime, () => {
+        if (active) {
+          setPendingApproval(runtime.getPendingApproval());
+          bump();
+        }
+      });
+      if (!active) {
+        mcp.dispose();
+        return;
+      }
+      disposeWebMcp = mcp.dispose;
+      setWebMcpStatus(mcp);
+      bump();
+    }
+
+    void bootstrap();
+    return () => {
+      active = false;
+      disposeWebMcp?.();
+    };
+  }, [bump]);
+
+  const runtime = runtimeRef.current!;
+
+  const products = useMemo(() => {
+    void revision;
+    return runtime.searchProducts(filter);
+  }, [runtime, filter, revision]);
+
+  const totals = useMemo(() => {
+    void revision;
+    return runtime.getCartTotals();
+  }, [runtime, revision]);
+
+  const peers: readonly PeerLinkDescriptor[] = useMemo(() => {
+    void revision;
+    return runtime.peers.listPeers();
+  }, [runtime, revision]);
+
+  const consentsMap = useMemo(() => {
+    void revision;
+    const map = new Map<string, PeerConsentGrant>();
+    for (const c of runtime.peers.listConsents()) {
+      map.set(c.peerId, c);
+    }
+    return map;
+  }, [runtime, revision]);
+
+  const verificationsMap = useMemo(() => {
+    void revision;
+    const map = new Map<string, ManifestVerificationResult>();
+    for (const p of runtime.peers.listPeers()) {
+      const v = runtime.peers.getVerification(p.id);
+      if (v) map.set(p.id, v);
+    }
+    return map;
+  }, [runtime, revision]);
+
+  const addToCart = useCallback(
+    (productId: string, quantity = 1) => {
+      runtime.addToCart(productId, quantity);
+      void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  const setCartQuantity = useCallback(
+    (productId: ProductId, quantity: number) => {
+      runtime.setCartQuantity(productId, quantity);
+      void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  const removeFromCart = useCallback(
+    (productId: ProductId) => {
+      runtime.removeFromCart(productId);
+      void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  const toggleCompare = useCallback((productId: string) => {
+    setCompareIds((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : prev.length >= 4
+          ? [...prev.slice(1), productId]
+          : [...prev, productId],
+    );
+  }, []);
+
+  const negotiate = useCallback(
+    (requestedDiscountPct: number) => {
+      const res = runtime.negotiate({ requestedDiscountPct, reason: 'studio bundle request' });
+      msgSeqRef.current += 1;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `neg-${msgSeqRef.current}`,
+          role: 'assistant',
+          text: res.rationale,
+          mode: 'deterministic_fastpath',
+          agentHops: ['store_concierge', 'negotiation_agent'],
+          tokens: 0,
+          latencyMs: 1,
+        },
+      ]);
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  const sendPrompt = useCallback(
+    async (prompt: string) => {
+      setConciergeBusy(true);
+      msgSeqRef.current += 1;
+      setMessages((prev) => [...prev, { id: `u-${msgSeqRef.current}`, role: 'user', text: prompt }]);
+      try {
+        const turn = await runtime.runPrompt(prompt);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: turn.trace.traceId,
+            role: 'assistant',
+            text: turn.reply,
+            mode: turn.mode,
+            agentHops: turn.agentHops,
+            tokens: turn.trace.tokens,
+            latencyMs: turn.trace.totalLatencyMs,
+            requiresApproval: Boolean(turn.pendingApproval),
+          },
+        ]);
+        if (turn.pendingApproval) {
+          setPendingApproval(turn.pendingApproval);
+          setApprovalError(null);
+        }
+        const report = runtime.peers.getLastFirewallReport();
+        if (report) setLastFirewallReport(report);
+        void storeRef.current.set(PERSISTENCE_KEYS.traces, runtime.getTraces());
+        void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
+        bump();
+      } finally {
+        setConciergeBusy(false);
+      }
+    },
+    [runtime, bump],
+  );
+
+  const openApprovalGate = useCallback(async () => {
+    try {
+      const request = await runtime.prepareCheckoutApproval();
+      setPendingApproval(request);
+      setApprovalError(null);
+      bump();
+    } catch (error) {
+      setApprovalError(error instanceof Error ? error.message : 'Unable to build checkout quote');
+    }
+  }, [runtime, bump]);
+
+  const approveAndSignCheckout = useCallback(
+    async (paymentMethodLabel: string) => {
+      if (!pendingApproval) return;
+      setSigningApproval(true);
+      setApprovalError(null);
+      try {
+        const bundle = await createUserApprovalMandates(pendingApproval.quote, paymentMethodLabel);
+        const result = await runtime.approveAndFinalizeCheckout(pendingApproval.quote, bundle);
+        if (!result.ok) {
+          setApprovalError(`${result.code}: ${result.message}`);
+          return;
+        }
+        setPendingApproval(null);
+        setCompletedReceipt(result.receipt);
+        void storeRef.current.set(PERSISTENCE_KEYS.orders, runtime.getOrders());
+        void storeRef.current.set(PERSISTENCE_KEYS.usedNonces, runtime.getUsedNonces());
+        void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
+        bump();
+      } catch (error) {
+        setApprovalError(error instanceof Error ? error.message : 'Signing failed');
+      } finally {
+        setSigningApproval(false);
+      }
+    },
+    [pendingApproval, runtime, bump],
+  );
+
+  const declineApproval = useCallback(() => {
+    runtime.declinePendingApproval();
+    setPendingApproval(null);
+    setApprovalError(null);
+    bump();
+  }, [runtime, bump]);
+
+  const grantPeerConsent = useCallback(
+    async (peerId: string) => {
+      setPeerBusyId(peerId);
+      setPeerErrorMessage(null);
+      setPeerStatusMessage(null);
+      try {
+        await runtime.peers.grantConsent(peerId);
+        void storeRef.current.set(PERSISTENCE_KEYS.peerConsents, runtime.peers.listConsents());
+        setPeerStatusMessage(`Ed25519 signature verified and consent granted for ${peerId}.`);
+        bump();
+      } catch (error) {
+        setPeerErrorMessage(error instanceof Error ? error.message : 'Peer consent failed');
+      } finally {
+        setPeerBusyId(null);
+      }
+    },
+    [runtime, bump],
+  );
+
+  const revokePeerConsent = useCallback(
+    (peerId: string) => {
+      runtime.peers.revokeConsent(peerId);
+      void storeRef.current.set(PERSISTENCE_KEYS.peerConsents, runtime.peers.listConsents());
+      setPeerStatusMessage(`Revoked consent for ${peerId}.`);
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  const testPeer = useCallback(
+    async (peerId: string) => {
+      setPeerBusyId(peerId);
+      setPeerErrorMessage(null);
+      setPeerStatusMessage(null);
+      try {
+        if (peerId === 'swiftship_logistics') {
+          const quotes = await runtime.fetchPeerShippingQuotes();
+          setPeerStatusMessage(
+            `SwiftShip returned ${quotes.length - 1} carbon-tracked shipping options (available in Cart).`,
+          );
+        } else if (peerId === 'veritrust_reviews') {
+          const scores = await runtime.fetchPeerReliabilityScores(PUBLIC_CATALOG.map((p) => p.id));
+          setPeerStatusMessage(
+            `VeriTrust verified ${Object.keys(scores).length} hardware reliability badges on storefront cards.`,
+          );
+        } else {
+          setPeerStatusMessage(`Peer ${peerId} verified and ready.`);
+        }
+        setLastFirewallReport(runtime.peers.getLastFirewallReport());
+        bump();
+      } catch (error) {
+        setPeerErrorMessage(error instanceof Error ? error.message : 'Peer capability call failed');
+      } finally {
+        setPeerBusyId(null);
+      }
+    },
+    [runtime, bump],
+  );
+
+  const addCustomPeer = useCallback(
+    async (url: string) => {
+      setPeerErrorMessage(null);
+      setPeerStatusMessage(null);
+      try {
+        const res = await runtime.peers.addCustomPeer(url);
+        setPeerStatusMessage(
+          `Loaded custom peer "${res.peer.name}" — signature ${res.verification.ok ? 'verified' : 'unverified'}.`,
+        );
+        bump();
+      } catch (error) {
+        setPeerErrorMessage(error instanceof Error ? error.message : 'Unable to load peer manifest');
+      }
+    },
+    [runtime, bump],
+  );
+
+  const saveOtariConfig = useCallback(
+    (nextConfig: OtariPublicConfig, virtualKey?: string) => {
+      setOtariConfig(nextConfig);
+      runtime.otari.updateConfig(nextConfig, virtualKey);
+      void storeRef.current.set(PERSISTENCE_KEYS.otariPublicConfig, nextConfig);
+      if (virtualKey !== undefined) {
+        runtime.slyData.set('otariApiKey', virtualKey);
+        void storeRef.current.set(PERSISTENCE_KEYS.otariVirtualKeyLocalOnly, virtualKey);
+        setHasVirtualKey(virtualKey.length > 0);
+      }
+      setOtariTestStatus('Configuration saved locally.');
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  const clearOtariKey = useCallback(() => {
+    const resetConfig: OtariPublicConfig = { ...otariConfig, preset: 'local_deterministic' };
+    runtime.slyData.delete('otariApiKey');
+    runtime.otari.updateConfig(resetConfig, '');
+    setOtariConfig(resetConfig);
+    setHasVirtualKey(false);
+    void storeRef.current.set(PERSISTENCE_KEYS.otariPublicConfig, resetConfig);
+    void storeRef.current.delete(PERSISTENCE_KEYS.otariVirtualKeyLocalOnly);
+    setOtariTestStatus('Stored key wiped from browser storage.');
+    bump();
+  }, [runtime, otariConfig, bump]);
+
+  const testOtariConnection = useCallback(async () => {
+    setTestingOtari(true);
+    setOtariTestStatus(null);
+    try {
+      const res = await runtime.otari.testConnection(runtime.slyData);
+      setOtariTestStatus(`Connected to ${res.metrics.model} in ${res.metrics.latencyMs}ms.`);
+      bump();
+    } catch (error) {
+      setOtariTestStatus(error instanceof Error ? error.message : 'Connection failed');
+    } finally {
+      setTestingOtari(false);
+    }
+  }, [runtime, bump]);
+
+  const selectShippingOption = useCallback(
+    (optionId: string) => {
+      runtime.selectShippingOption(optionId);
+      bump();
+    },
+    [runtime, bump],
+  );
+
+  return {
+    products,
+    totalCatalogCount: PUBLIC_CATALOG.length,
+    comparedProducts: runtime.compare(compareIds),
+    filter,
+    setFilter,
+    compareIds,
+    toggleCompare,
+    totals,
+    shippingQuotes: runtime.getShippingQuotes(),
+    selectedShipping: runtime.getSelectedShipping(),
+    selectShippingOption,
+    negotiationHistory: runtime.getNegotiationHistory(),
+    reliabilityScores: runtime.getReliabilityScores(),
+    messages,
+    conciergeBusy,
+    sendPrompt,
+    negotiate,
+    addToCart,
+    setCartQuantity,
+    removeFromCart,
+    manifestVerified,
+    webMcpStatus,
+    pendingApproval,
+    completedReceipt,
+    signingApproval,
+    approvalError,
+    openApprovalGate,
+    approveAndSignCheckout,
+    declineApproval,
+    clearCompletedReceipt: () => setCompletedReceipt(null),
+    peers,
+    consentsMap,
+    verificationsMap,
+    lastFirewallReport,
+    peerBusyId,
+    peerStatusMessage,
+    peerErrorMessage,
+    grantPeerConsent,
+    revokePeerConsent,
+    testPeer,
+    addCustomPeer,
+    otariConfig,
+    hasVirtualKey,
+    otariStats: runtime.otari.getStats(),
+    otariTestStatus,
+    testingOtari,
+    saveOtariConfig,
+    clearOtariKey,
+    testOtariConnection,
+    traces: runtime.getTraces(),
+    orders: runtime.getOrders(),
+    clearTraces: () => {
+      runtime.clearTraces();
+      void storeRef.current.delete(PERSISTENCE_KEYS.traces);
+      bump();
+    },
+  };
+}
