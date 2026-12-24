@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Lock, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, Download, Lock, ShieldCheck, X } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { PendingApprovalRequest } from '../runtime/orchestrator';
+import { downloadJsonFile } from '../utils/download';
 
 interface ApprovalGateModalProps {
   readonly pending: PendingApprovalRequest | null;
@@ -141,14 +142,26 @@ export function ApprovalGateModal({
             </div>
           </details>
 
-          <button
-            ref={primaryButtonRef}
-            type="button"
-            onClick={onCloseReceipt}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
-          >
-            Return to Storefront
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() =>
+                downloadJsonFile(`${completedReceipt.orderId}-ap2-receipt.json`, completedReceipt)
+              }
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
+            >
+              <Download className="h-4 w-4 text-brand" aria-hidden="true" />
+              Download Verified Receipt JSON
+            </button>
+            <button
+              ref={primaryButtonRef}
+              type="button"
+              onClick={onCloseReceipt}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+            >
+              Return to Storefront
+            </button>
+          </div>
         </div>
       </div>
     );
