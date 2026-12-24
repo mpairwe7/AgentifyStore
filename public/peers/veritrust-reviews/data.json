@@ -1,0 +1,78 @@
+{
+  "provider": "VeriTrust Hardware Reliability",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "scores": {
+    "prod_edge_node_x4": {
+      "score": 4.5,
+      "sampleCount": 42,
+      "warrantyClaimRatePct": 0.4,
+      "badge": "Lab Verified"
+    },
+    "prod_edge_mini_s2": {
+      "score": 4.7,
+      "sampleCount": 61,
+      "warrantyClaimRatePct": 0.6,
+      "badge": "Field Tested"
+    },
+    "prod_array_mic_m1": {
+      "score": 4.9,
+      "sampleCount": 80,
+      "warrantyClaimRatePct": 0.8,
+      "badge": "Field Tested"
+    },
+    "prod_studio_dac_h2": {
+      "score": 4.6,
+      "sampleCount": 99,
+      "warrantyClaimRatePct": 1,
+      "badge": "Lab Verified"
+    },
+    "prod_eink_deck_d1": {
+      "score": 4.8,
+      "sampleCount": 118,
+      "warrantyClaimRatePct": 0.4,
+      "badge": "Field Tested"
+    },
+    "prod_split_mech_k7": {
+      "score": 4.5,
+      "sampleCount": 137,
+      "warrantyClaimRatePct": 0.6,
+      "badge": "Field Tested"
+    },
+    "prod_fido_key_p2": {
+      "score": 4.7,
+      "sampleCount": 156,
+      "warrantyClaimRatePct": 0.8,
+      "badge": "Lab Verified"
+    },
+    "prod_privacy_cam_v1": {
+      "score": 4.9,
+      "sampleCount": 175,
+      "warrantyClaimRatePct": 1,
+      "badge": "Field Tested"
+    },
+    "prod_dock_tb5_c1": {
+      "score": 4.6,
+      "sampleCount": 54,
+      "warrantyClaimRatePct": 0.4,
+      "badge": "Field Tested"
+    },
+    "prod_ups_pack_b3": {
+      "score": 4.8,
+      "sampleCount": 73,
+      "warrantyClaimRatePct": 0.6,
+      "badge": "Lab Verified"
+    },
+    "prod_braid_kit_w1": {
+      "score": 4.5,
+      "sampleCount": 92,
+      "warrantyClaimRatePct": 0.8,
+      "badge": "Field Tested"
+    },
+    "prod_acoustic_tile_a6": {
+      "score": 4.7,
+      "sampleCount": 111,
+      "warrantyClaimRatePct": 1,
+      "badge": "Field Tested"
+    }
+  }
+}

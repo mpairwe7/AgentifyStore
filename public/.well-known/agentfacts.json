@@ -1,0 +1,79 @@
+{
+  "$schema": "https://agentfacts.org/schemas/v1/agentfacts-core-v1.json",
+  "core_identity": {
+    "agent_id": "urn:nanda:agentifystore:concierge",
+    "agent_name": "AgentifyStore Concierge",
+    "agent_framework": "Cognizant Neuro SAN (Browser ESM + Python CodedTool parity)",
+    "version": "1.0.0",
+    "created_timestamp": "2026-12-20T00:00:00Z"
+  },
+  "baseline_model": {
+    "model_provider": "Mozilla Otari (BYOK / Optional) + Deterministic Local Fast-Path",
+    "model_name": "otari/auto-router",
+    "safety_evaluations_passed": true
+  },
+  "classification": {
+    "agent_type": "ecommerce_concierge_network",
+    "operational_level": "human_in_the_loop_checkout"
+  },
+  "capabilities": {
+    "supported_modalities": [
+      "text",
+      "structured-json"
+    ],
+    "tools_supported": [
+      "search_catalog",
+      "compare_products",
+      "add_to_cart",
+      "evaluate_negotiation",
+      "invoke_peer_capability",
+      "build_checkout_quote",
+      "finalize_checkout"
+    ],
+    "catalog_sku_count": 12
+  },
+  "authentication_permissions": {
+    "auth_type": "optional_bearer_otari_virtual_key_plus_ap2_es256_mandate",
+    "scopes_required": [
+      "catalog:read",
+      "cart:write_local",
+      "checkout:ap2_user_signed"
+    ]
+  },
+  "privacy_boundary": {
+    "sly_data_isolation": true,
+    "redacted_keys": [
+      "otariApiKey",
+      "paymentToken",
+      "shippingAddress",
+      "customerEmail",
+      "signingPrivateKey"
+    ],
+    "peer_consent_required": true
+  },
+  "compliance_regulatory": {
+    "eu_ai_act_risk_tier": "limited_transparency",
+    "human_oversight_gate": true
+  },
+  "performance_reputation": {
+    "deterministic_fastpath_enabled": true,
+    "target_fastpath_latency_ms": 5
+  },
+  "supply_chain": {
+    "network_source": "/networks/agentify_store.hocon",
+    "jwks_url": "/.well-known/jwks.json",
+    "license": "MIT"
+  },
+  "verification": {
+    "issuer": "did:web:agentifystore.example",
+    "kid": "agentifystore-demo-2026-12",
+    "valid_until": "2027-12-20T00:00:00Z",
+    "algorithm": "EdDSA (Ed25519 + RFC 8785 JCS)"
+  },
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "ez7DJaUJueBwU7ww9wD7fkUULnhO0f9-zQ7AcCvsdx_BuEF-_6VFfzL0rveW61-aIFUODbgT55ZkvzyCDD-VDA"
+    }
+  ]
+}

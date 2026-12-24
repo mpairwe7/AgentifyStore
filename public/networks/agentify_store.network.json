@@ -1,0 +1,320 @@
+{
+  "networkId": "agentifystore_commerce",
+  "displayName": "AgentifyStore Commerce Concierge",
+  "description": "Multi-agent storefront network for catalog discovery, deterministic cart building, floor-protected negotiation, peer federation, and AP2 human-approved checkout.",
+  "version": "1.0.0",
+  "profile": "oaw-0.3",
+  "frontAgent": "store_concierge",
+  "sampleQueries": [
+    "Assemble a creator desk kit under $650 and negotiate 12% off",
+    "Compare edge AI compute kits and quote peer shipping",
+    "Prepare my cart for AP2-signed checkout approval"
+  ],
+  "llmConfig": {
+    "modelName": "otari/auto-router",
+    "provider": "mozilla-otari",
+    "baseUrl": "https://api.otari.ai/api",
+    "fallbackModels": [
+      "gpt-4.1-mini",
+      "claude-3.5-haiku"
+    ],
+    "temperature": 0.2,
+    "maxTokens": 1024,
+    "byokAllowed": true
+  },
+  "guardrails": {
+    "requireHumanApprovalFor": [
+      "finalize_checkout",
+      "invoke_peer_capability"
+    ],
+    "slyDataPrivateKeys": [
+      "otariApiKey",
+      "paymentToken",
+      "shippingAddress",
+      "customerEmail",
+      "signingPrivateKey"
+    ],
+    "denyOrigins": [],
+    "maxNegotiationRounds": 3,
+    "allowBelowFloorPricing": false
+  },
+  "nodes": [
+    {
+      "name": "store_concierge",
+      "kind": "agent",
+      "description": "Front-facing orchestrator that routes shopping goals to catalog, negotiation, peer federation, and checkout guardian specialists.",
+      "instructions": "You are the AgentifyStore front agent operating inside the visitor's browser.\nRoute routine product lookups to catalog_specialist, pricing requests to\nnegotiation_agent, external shipping/reliability queries to peer_federator\n(only after visitor consent), and every checkout request to checkout_guardian.\nNever execute payment without an explicit human-signed AP2 mandate.",
+      "tools": [
+        "catalog_specialist",
+        "negotiation_agent",
+        "peer_federator",
+        "checkout_guardian"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "catalog_specialist",
+      "kind": "agent",
+      "description": "Searches, filters, compares, and adds AgentifyStore hardware items to the local shopping cart using deterministic zero-token tools.",
+      "instructions": "Prefer exact catalog SKU and price facts in integer cents. Never invent stock or discounts.",
+      "tools": [
+        "search_catalog",
+        "compare_products",
+        "add_to_cart"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "negotiation_agent",
+      "kind": "agent",
+      "description": "Negotiates cart bundle discounts deterministically without breaching merchant floor margins.",
+      "instructions": "Always validate proposals through evaluate_negotiation. Never reveal internal floor margins in agent replies; production deployments enforce floors server-side via server/coded_tools/store_tools.py.",
+      "tools": [
+        "evaluate_negotiation"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "peer_federator",
+      "kind": "agent",
+      "description": "Calls consented peer agent networks listed in /links.json with sly_data stripped.",
+      "instructions": "Verify Ed25519 manifest signature and visitor consent grant before every cross-origin capability call.",
+      "tools": [
+        "invoke_peer_capability"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "checkout_guardian",
+      "kind": "agent",
+      "description": "Constructs canonical JCS checkout quotes and strictly gates finalization on AP2 Checkout and Payment Mandates.",
+      "instructions": "Pause execution at awaiting_user_approval until valid ECDSA P-256 AP2 mandates are supplied by the human buyer.",
+      "tools": [
+        "build_checkout_quote",
+        "finalize_checkout"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "search_catalog",
+      "kind": "coded_tool",
+      "description": "Search AgentifyStore catalog by query text, category, or maximum price in cents.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Free-text search term."
+          },
+          "category": {
+            "type": "string",
+            "description": "Optional category slug."
+          },
+          "maxPriceCents": {
+            "type": "integer",
+            "description": "Optional unit price ceiling in cents."
+          }
+        },
+        "required": []
+      },
+      "className": "server.coded_tools.store_tools.CatalogSearchTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "compare_products",
+      "kind": "coded_tool",
+      "description": "Return a side-by-side specification comparison for two to four product IDs.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "description": "Array of product IDs to compare."
+          }
+        },
+        "required": [
+          "productIds"
+        ]
+      },
+      "className": "server.coded_tools.store_tools.CatalogSearchTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "add_to_cart",
+      "kind": "coded_tool",
+      "description": "Add a quantity of a product to the browser-local cart while enforcing stock limits.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product identifier."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Units to add (1..stock)."
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "className": "server.coded_tools.store_tools.CatalogSearchTool",
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "evaluate_negotiation",
+      "kind": "coded_tool",
+      "description": "Evaluate a buyer discount request against deterministic floor margins and bundle rules.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "requestedDiscountPct": {
+            "type": "number",
+            "description": "Desired percent discount off subtotal."
+          },
+          "targetTotalCents": {
+            "type": "integer",
+            "description": "Optional target subtotal in cents."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Optional buyer negotiation rationale."
+          }
+        },
+        "required": []
+      },
+      "className": "server.coded_tools.store_tools.NegotiationEvaluatorTool",
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "invoke_peer_capability",
+      "kind": "coded_tool",
+      "description": "Execute a capability on a consented, signature-verified peer network with sly_data removed.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "peerId": {
+            "type": "string",
+            "description": "Peer identifier declared in /links.json."
+          },
+          "capability": {
+            "type": "string",
+            "description": "Target peer tool name."
+          },
+          "payload": {
+            "type": "object",
+            "description": "Public non-PII request payload."
+          }
+        },
+        "required": [
+          "peerId",
+          "capability"
+        ]
+      },
+      "className": "server.coded_tools.store_tools.CatalogSearchTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": true
+      }
+    },
+    {
+      "name": "build_checkout_quote",
+      "kind": "coded_tool",
+      "description": "Build a deterministic JCS-canonicalized checkout quote with SHA-256 quoteHash.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "shippingOptionId": {
+            "type": "string",
+            "description": "Selected shipping option identifier."
+          }
+        },
+        "required": []
+      },
+      "className": "server.coded_tools.store_tools.CheckoutMandateVerifierTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "finalize_checkout",
+      "kind": "coded_tool",
+      "description": "Finalize an order ONLY after verifying cryptographically signed AP2 Checkout and Payment Mandates.",
+      "tools": [],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "quoteHash": {
+            "type": "string",
+            "description": "SHA-256 hash of the canonical checkout quote."
+          },
+          "mandateBundle": {
+            "type": "object",
+            "description": "User-signed AP2 Checkout and Payment Mandates."
+          }
+        },
+        "required": [
+          "quoteHash",
+          "mandateBundle"
+        ]
+      },
+      "className": "server.coded_tools.store_tools.CheckoutMandateVerifierTool",
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": true
+      }
+    }
+  ],
+  "agents": [
+    "store_concierge",
+    "catalog_specialist",
+    "negotiation_agent",
+    "peer_federator",
+    "checkout_guardian"
+  ],
+  "codedTools": [
+    "search_catalog",
+    "compare_products",
+    "add_to_cart",
+    "evaluate_negotiation",
+    "invoke_peer_capability",
+    "build_checkout_quote",
+    "finalize_checkout"
+  ]
+}

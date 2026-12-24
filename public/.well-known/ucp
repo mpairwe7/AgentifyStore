@@ -1,0 +1,62 @@
+{
+  "ucp": {
+    "version": "2026-08-25",
+    "services": {
+      "dev.ucp.shopping": {
+        "version": "2026-08-25",
+        "spec": "https://ucp.dev/specs/shopping",
+        "runtime": "/runtime.js",
+        "agent_manifest": "/agent-manifest.json",
+        "mcp_entrypoint": "python3 -m server.mcp_server"
+      }
+    },
+    "capabilities": [
+      {
+        "name": "dev.ucp.shopping.catalog",
+        "version": "2026-08-25",
+        "spec": "https://ucp.dev/specs/shopping/catalog",
+        "schema": "https://ucp.dev/schemas/shopping/catalog.json"
+      },
+      {
+        "name": "dev.ucp.shopping.checkout",
+        "version": "2026-08-25",
+        "spec": "https://ucp.dev/specs/shopping/checkout",
+        "schema": "https://ucp.dev/schemas/shopping/checkout.json"
+      },
+      {
+        "name": "dev.ucp.shopping.discount",
+        "version": "2026-08-25",
+        "spec": "https://ucp.dev/specs/shopping/discount",
+        "schema": "https://ucp.dev/schemas/shopping/discount.json",
+        "extends": "dev.ucp.shopping.checkout"
+      },
+      {
+        "name": "dev.ucp.shopping.fulfillment",
+        "version": "2026-08-25",
+        "spec": "https://ucp.dev/specs/shopping/fulfillment",
+        "schema": "https://ucp.dev/schemas/shopping/fulfillment.json",
+        "extends": "dev.ucp.shopping.checkout"
+      },
+      {
+        "name": "dev.ucp.ap2_mandate",
+        "version": "2026-08-25",
+        "spec": "https://ucp.dev/specs/shopping/ap2_mandate",
+        "schema": "https://ucp.dev/schemas/shopping/ap2_mandate.json",
+        "extends": "dev.ucp.shopping.checkout"
+      }
+    ],
+    "payment_handlers": [
+      {
+        "id": "ap2_browser_demo_signer",
+        "type": "ap2.sd-jwt.es256",
+        "requires_human_presence": true
+      }
+    ]
+  },
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "0BQJfPUaBvaafTFT1oxITIbJZ3jNtJn6YDTRFZxMFdU2oEmGWWEFisQhf6aHnPUvBkvq5CJy7QHS8j82fxrkAw"
+    }
+  ]
+}

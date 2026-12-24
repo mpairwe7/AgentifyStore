@@ -1,0 +1,9 @@
+{
+  "networkId": "swiftship_logistics",
+  "displayName": "SwiftShip Carbon Logistics",
+  "version": "1.0.0",
+  "frontAgent": "shipping_quoter",
+  "tools": [
+    "get_shipping_quotes"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "0.3",
+  "updated_at": "2026-12-20T00:00:00Z",
+  "default_consent_required": true,
+  "sly_data_stripping": true,
+  "peers": [
+    {
+      "id": "swiftship_logistics",
+      "name": "SwiftShip Carbon Logistics",
+      "description": "Computes live shipping options and carbon estimates strictly from total cart weight in grams.",
+      "manifest_url": "/peers/swiftship-logistics/agent-manifest.json",
+      "jwks_url": "/peers/swiftship-logistics/jwks.json",
+      "data_url": "/peers/swiftship-logistics/data.json",
+      "origin": "same-origin",
+      "requested_scopes": [
+        "shipping:quote",
+        "cart:weight_grams"
+      ],
+      "capabilities": [
+        "get_shipping_quotes"
+      ],
+      "trust_level": "signed_demo_peer"
+    },
+    {
+      "id": "veritrust_reviews",
+      "name": "VeriTrust Hardware Reliability",
+      "description": "Returns independent reliability ratings and warranty claim rates keyed strictly by product ID.",
+      "manifest_url": "/peers/veritrust-reviews/agent-manifest.json",
+      "jwks_url": "/peers/veritrust-reviews/jwks.json",
+      "data_url": "/peers/veritrust-reviews/data.json",
+      "origin": "same-origin",
+      "requested_scopes": [
+        "catalog:read_ids",
+        "reviews:reliability"
+      ],
+      "capabilities": [
+        "get_reliability_scores"
+      ],
+      "trust_level": "signed_demo_peer"
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "ApWecoOcfnNaKLgu4xo-hwMEZGeFqVnpmIKkd6FPo3tpOS9N2trJ9Gf1OvO4arimHiQXLD1Xu0hM3PhhanU1Bw"
+    }
+  ]
+}
