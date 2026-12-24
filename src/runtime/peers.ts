@@ -168,10 +168,22 @@ export class PeerFederationClient {
     return this.lastFirewallReport;
   }
 
+  private resolveAgainstManifest(rawUrl: string, resolvedManifestUrl: string): string {
+    const trimmed = rawUrl.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+      return this.resolveUrl(trimmed);
+    }
+    if (/^https?:\/\//i.test(resolvedManifestUrl)) {
+      return validatePeerUrl(new URL(trimmed, resolvedManifestUrl).toString(), this.denyOrigins);
+    }
+    return this.resolveUrl(trimmed);
+  }
+
   async inspectPeerManifest(manifestUrl: string, jwksUrl?: string): Promise<{
     manifest: Record<string, unknown>;
     verification: ManifestVerificationResult;
     keyX?: string;
+    resolvedManifestUrl: string;
   }> {
     const resolvedManifestUrl = this.resolveUrl(manifestUrl);
     const manifestRes = await this.fetchImpl(resolvedManifestUrl);
@@ -181,44 +193,54 @@ export class PeerFederationClient {
     const manifest = (await manifestRes.json()) as Record<string, unknown>;
     const rawJwksUrl = jwksUrl ?? (typeof manifest['jwks_url'] === 'string' ? manifest['jwks_url'] : undefined);
     if (!rawJwksUrl) {
-      return { manifest, verification: { ok: false, reason: 'Peer manifest missing jwks_url' } };
+      return { manifest, verification: { ok: false, reason: 'Peer manifest missing jwks_url' }, resolvedManifestUrl };
     }
-    const resolvedJwksUrl = this.resolveUrl(rawJwksUrl);
-    if (!/^\/(?!\/)/.test(manifestUrl) && !/^\/(?!\/)/.test(rawJwksUrl)) {
+    const resolvedJwksUrl = jwksUrl
+      ? this.resolveUrl(rawJwksUrl)
+      : this.resolveAgainstManifest(rawJwksUrl, resolvedManifestUrl);
+    if (/^https?:\/\//i.test(resolvedManifestUrl) && /^https?:\/\//i.test(resolvedJwksUrl)) {
       if (new URL(resolvedManifestUrl).origin !== new URL(resolvedJwksUrl).origin) {
         return {
           manifest,
           verification: { ok: false, reason: 'Peer jwks_url origin must match manifest origin' },
+          resolvedManifestUrl,
         };
       }
     }
     const jwksRes = await this.fetchImpl(resolvedJwksUrl);
     if (!jwksRes.ok) {
-      return { manifest, verification: { ok: false, reason: `Failed to fetch peer JWKS (${jwksRes.status})` } };
+      return { manifest, verification: { ok: false, reason: `Failed to fetch peer JWKS (${jwksRes.status})` }, resolvedManifestUrl };
     }
     const jwks = (await jwksRes.json()) as JwksDocument;
     const verification = await verifySignedManifest(manifest, jwks);
     const keyX = verification.ok
-      ? jwks.keys?.find((key) => key.kid === verification.kid)?.x
+      ? jwks.keys?.find((key) => typeof key === 'object' && key !== null && key.kid === verification.kid)?.x
       : undefined;
     return {
       manifest,
       verification,
+      resolvedManifestUrl,
       ...(keyX !== undefined ? { keyX } : {}),
     };
   }
 
   async addCustomPeer(manifestUrl: string): Promise<{ peer: PeerLinkDescriptor; verification: ManifestVerificationResult }> {
     const validatedUrl = validatePeerUrl(manifestUrl, this.denyOrigins);
-    const { manifest, verification } = await this.inspectPeerManifest(validatedUrl);
+    const { manifest, verification, resolvedManifestUrl } = await this.inspectPeerManifest(validatedUrl);
     this.customPeerSeq += 1;
     const id = `custom_${this.customPeerSeq}`;
     const capsRaw = (manifest['capabilities'] as { tools?: unknown } | undefined)?.tools;
     const capabilities = Array.isArray(capsRaw)
       ? capsRaw.filter((item): item is string => typeof item === 'string')
       : ['ping'];
-    const dataUrl = typeof manifest['data_endpoint'] === 'string' ? validatePeerUrl(manifest['data_endpoint'], this.denyOrigins) : undefined;
-    const jwksUrl = typeof manifest['jwks_url'] === 'string' ? validatePeerUrl(manifest['jwks_url'], this.denyOrigins) : undefined;
+    const dataUrl =
+      typeof manifest['data_endpoint'] === 'string'
+        ? this.resolveAgainstManifest(manifest['data_endpoint'], resolvedManifestUrl)
+        : undefined;
+    const jwksUrl =
+      typeof manifest['jwks_url'] === 'string'
+        ? this.resolveAgainstManifest(manifest['jwks_url'], resolvedManifestUrl)
+        : undefined;
     const descriptor: PeerLinkDescriptor = {
       id,
       name: typeof manifest['name'] === 'string' ? manifest['name'] : validatedUrl,
@@ -282,6 +304,9 @@ export class PeerFederationClient {
     }
 
     const { verification, keyX } = await this.inspectPeerManifest(peer.manifest_url, peer.jwks_url);
+    if (this.consents.get(peerId) !== consent) {
+      throw new PeerConsentRequiredError(peerId);
+    }
     this.verifications.set(peerId, verification);
     if (!verification.ok) {
       throw new PeerSecurityError(`Peer '${peerId}' signature changed or failed verification`);

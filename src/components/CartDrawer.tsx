@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Lock, Minus, Plus, ShoppingCart, Tag, Trash2, X } from 'lucide-react';
 import { formatUsd, type CartTotals, type NegotiationRound, type ProductId, type ShippingQuote } from '../domain/types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface CartDrawerProps {
   readonly open: boolean;
@@ -30,15 +31,9 @@ export function CartDrawer({
   onProceedToApproval,
 }: CartDrawerProps) {
   const [targetPct, setTargetPct] = useState('12');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  useDialogFocus(open, dialogRef, onClose);
 
   if (!open) return null;
 
@@ -47,6 +42,8 @@ export function CartDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-ink/40" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Shopping cart"

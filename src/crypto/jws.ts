@@ -287,7 +287,9 @@ export async function verifySignedManifest(
     return { ok: false, kid: header.kid, alg: header.alg, reason: 'Invalid JWKS document' };
   }
 
-  const matchingRaw = jwks.keys.find((key) => key.kid === header.kid);
+  const matchingRaw = jwks.keys.find(
+    (key): key is PublicEd25519Jwk => typeof key === 'object' && key !== null && key.kid === header.kid,
+  );
   if (!matchingRaw) {
     return { ok: false, kid: header.kid, alg: header.alg, reason: `Unknown key id '${header.kid}' in JWKS` };
   }
@@ -342,7 +344,12 @@ export async function verifyJsonSignature(
   if (!header) {
     return { ok: false, reason: 'Invalid JWS protected header' };
   }
-  const matching = jwks.keys.find((key) => key.kid === header.kid);
+  if (!jwks || !Array.isArray(jwks.keys)) {
+    return { ok: false, reason: 'Invalid JWKS document' };
+  }
+  const matching = jwks.keys.find(
+    (key): key is PublicEd25519Jwk => typeof key === 'object' && key !== null && key.kid === header.kid,
+  );
   if (!matching) {
     return { ok: false, reason: `Unknown key id '${header.kid}'` };
   }

@@ -184,7 +184,7 @@
           "quantity"
         ]
       },
-      "className": "server.coded_tools.store_tools.CatalogSearchTool",
+      "className": "server.coded_tools.store_tools.CartMutationTool",
       "annotations": {
         "readOnlyHint": false,
         "requiresApproval": false
@@ -245,7 +245,7 @@
           "capability"
         ]
       },
-      "className": "server.coded_tools.store_tools.CatalogSearchTool",
+      "className": "server.coded_tools.store_tools.PeerCapabilityGateTool",
       "annotations": {
         "readOnlyHint": true,
         "requiresApproval": true

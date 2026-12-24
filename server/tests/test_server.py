@@ -4,9 +4,12 @@ import json
 import unittest
 
 from server.coded_tools import (
+    CartMutationTool,
     CatalogSearchTool,
     CheckoutMandateVerifierTool,
     NegotiationEvaluatorTool,
+    PeerCapabilityGateTool,
+    canonicalize_json,
     load_catalog,
 )
 from server.mcp_server import handle_mcp_request
@@ -63,6 +66,43 @@ class ServerParityTests(unittest.TestCase):
 
         bad_rpc = handle_mcp_request(["not", "an", "object"])
         self.assertEqual(bad_rpc["error"]["code"], -32600)
+
+        self.assertIsNone(handle_mcp_request({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+
+        unhashable = handle_mcp_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 9,
+                "method": "tools/call",
+                "params": {"name": "evaluate_negotiation", "arguments": {"cartItems": [{"productId": [], "quantity": 1}]}},
+            }
+        )
+        self.assertEqual(unhashable["result"]["structuredContent"]["kind"], "rejected")
+
+        overflow = handle_mcp_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 10,
+                "method": "tools/call",
+                "params": {
+                    "name": "evaluate_negotiation",
+                    "arguments": {"cartItems": [{"productId": "prod_edge_node_x4", "quantity": 1}], "requestedDiscountPct": 1e308},
+                },
+            }
+        )
+        self.assertEqual(overflow["result"]["structuredContent"]["kind"], "rejected")
+
+        self.assertEqual(canonicalize_json(1e-7), "1e-7")
+        with self.assertRaises(ValueError):
+            canonicalize_json(10**21)
+
+        cart_tool = CartMutationTool()
+        self.assertTrue(cart_tool.invoke({"productId": "prod_fido_key_p2", "quantity": 2})["ok"])
+        peer_tool = PeerCapabilityGateTool()
+        self.assertEqual(
+            peer_tool.invoke({"peerId": "swiftship_logistics", "capability": "get_shipping_quotes"})["code"],
+            "BROWSER_CONSENT_GATE",
+        )
 
     def test_mcp_jsonrpc_lifecycle(self) -> None:
         init = handle_mcp_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})

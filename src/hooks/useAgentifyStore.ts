@@ -25,6 +25,7 @@ export function useAgentifyStore() {
     runtimeRef.current = new AgentifyRuntime();
   }
   const msgSeqRef = useRef(0);
+  const cartDirtyBeforeHydrateRef = useRef(false);
   const storeRef = useRef(createPersistenceStore());
 
   const [revision, setRevision] = useState(0);
@@ -84,7 +85,7 @@ export function useAgentifyStore() {
         setHasVirtualKey(true);
       }
       runtime.hydrate({
-        ...(savedCart ? { cart: savedCart } : {}),
+        ...(!cartDirtyBeforeHydrateRef.current && savedCart ? { cart: savedCart } : {}),
         ...(savedOrders ? { orders: savedOrders } : {}),
         ...(savedNonces ? { usedNonces: savedNonces } : {}),
         ...(savedConsents ? { consents: savedConsents } : {}),
@@ -104,6 +105,8 @@ export function useAgentifyStore() {
 
       const mcp = await registerWebMcpTools(runtime, () => {
         if (active) {
+          cartDirtyBeforeHydrateRef.current = true;
+          void store.set(PERSISTENCE_KEYS.cart, runtime.getCart());
           setPendingApproval(runtime.getPendingApproval());
           bump();
         }
@@ -162,6 +165,7 @@ export function useAgentifyStore() {
 
   const addToCart = useCallback(
     (productId: string, quantity = 1) => {
+      cartDirtyBeforeHydrateRef.current = true;
       runtime.addToCart(productId, quantity);
       void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
       bump();
@@ -171,6 +175,7 @@ export function useAgentifyStore() {
 
   const setCartQuantity = useCallback(
     (productId: ProductId, quantity: number) => {
+      cartDirtyBeforeHydrateRef.current = true;
       runtime.setCartQuantity(productId, quantity);
       void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
       bump();
@@ -180,6 +185,7 @@ export function useAgentifyStore() {
 
   const removeFromCart = useCallback(
     (productId: ProductId) => {
+      cartDirtyBeforeHydrateRef.current = true;
       runtime.removeFromCart(productId);
       void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
       bump();
@@ -244,6 +250,21 @@ export function useAgentifyStore() {
         }
         const report = runtime.peers.getLastFirewallReport();
         if (report) setLastFirewallReport(report);
+        void storeRef.current.set(PERSISTENCE_KEYS.traces, runtime.getTraces());
+        void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
+        bump();
+      } catch (error) {
+        const errorText = error instanceof Error ? error.message : 'Agent request failed';
+        msgSeqRef.current += 1;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${msgSeqRef.current}`,
+            role: 'assistant',
+            text: `Request failed: ${errorText}`,
+            agentHops: ['store_concierge'],
+          },
+        ]);
         void storeRef.current.set(PERSISTENCE_KEYS.traces, runtime.getTraces());
         void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
         bump();
@@ -345,7 +366,13 @@ export function useAgentifyStore() {
             `VeriTrust verified ${Object.keys(scores).length} hardware reliability badges on storefront cards.`,
           );
         } else {
-          setPeerStatusMessage(`Peer ${peerId} verified and ready.`);
+          const targetPeer = runtime.peers.listPeers().find((p) => p.id === peerId);
+          const cap = targetPeer?.capabilities[0];
+          if (!targetPeer || !cap || !targetPeer.data_url) {
+            throw new Error(`Peer ${peerId} exposes no executable capability or data endpoint.`);
+          }
+          await runtime.peers.invokeCapability(peerId, cap, {}, runtime.slyData);
+          setPeerStatusMessage(`Invoked ${cap} on ${targetPeer.name} with sly_data stripped.`);
         }
         setLastFirewallReport(runtime.peers.getLastFirewallReport());
         bump();

@@ -31,6 +31,13 @@ describe('SlyData privacy firewall', () => {
     expect(res.redactedKeys).toContain('otariApiKey');
     expect(res.redactedKeys).toContain('nested.paymentToken');
     expect(res.secretValueHits).toBe(1);
+
+    const shared = { role: 'user', content: 'hello' };
+    const dupRes = sanitizeForExternalBoundary({ messages: [shared, shared] }, vault);
+    expect(dupRes.sanitized.messages).toEqual([
+      { role: 'user', content: 'hello' },
+      { role: 'user', content: 'hello' },
+    ]);
   });
 });
 
@@ -50,7 +57,7 @@ describe('Mozilla Otari gateway client', () => {
       const headers = new Headers(init?.headers);
       calls.push({ url: String(input), auth: headers.get('Authorization'), model: parsed.model, bodyText });
       if (parsed.model === 'primary-model') {
-        return new Response('unavailable', { status: 503 });
+        return new Response('model unsupported', { status: 400 });
       }
       return new Response(
         JSON.stringify({
@@ -138,7 +145,7 @@ describe('Peer federation consent and signature gate', () => {
     });
 
     const vault = new SlyDataVault();
-    vault.set('otariApiKey', 'otari-mk-private-123');
+    vault.set('otariApiKey', 'demo-otari-fixture-key');
     vault.set('paymentToken', 'tok_secret_567');
 
     await expect(
@@ -151,7 +158,7 @@ describe('Peer federation consent and signature gate', () => {
       'get_shipping_quotes',
       {
         totalWeightGrams: 1000,
-        otariApiKey: 'otari-mk-private-123',
+        otariApiKey: 'demo-otari-fixture-key',
         paymentToken: 'tok_secret_567',
       },
       vault,
@@ -159,8 +166,39 @@ describe('Peer federation consent and signature gate', () => {
 
     expect(invoked.firewallReport.redactedKeys).toContain('otariApiKey');
     expect(invoked.firewallReport.redactedKeys).toContain('paymentToken');
-    expect(JSON.stringify(invoked.firewallReport.allowedPayload)).not.toContain('otari-mk-private-123');
+    expect(JSON.stringify(invoked.firewallReport.allowedPayload)).not.toContain('demo-otari-fixture-key');
     expect((invoked.data as Array<{ priceCents: number }>)[0]?.priceCents).toBe(700);
+  });
+
+  it('resolves external peer jwks_url relative to the peer manifest origin', async () => {
+    const { publicJwk, privateJwk } = await generateEd25519KeyPair('ext-peer-1');
+    const manifest = await signManifestWithEntry(
+      {
+        schema_version: '0.3',
+        name: 'External Peer',
+        jwks_url: '/jwks.json',
+        data_endpoint: '/data.json',
+        capabilities: { tools: ['ping'] },
+      },
+      privateJwk,
+    );
+    const seenUrls: string[] = [];
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      seenUrls.push(url);
+      if (url === 'https://peer.example/agent-manifest.json') return Response.json(manifest);
+      if (url === 'https://peer.example/jwks.json') return Response.json({ keys: [publicJwk] });
+      return new Response('not found', { status: 404 });
+    });
+
+    const peers = new PeerFederationClient({
+      originBase: 'https://store.example',
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+    const added = await peers.addCustomPeer('https://peer.example/agent-manifest.json');
+    expect(added.verification.ok).toBe(true);
+    expect(seenUrls).toContain('https://peer.example/jwks.json');
+    expect(added.peer.data_url).toBe('https://peer.example/data.json');
   });
 });
 
@@ -235,5 +273,72 @@ describe('AgentifyRuntime orchestration and late-2026 WebMCP bridge', () => {
         ],
       }),
     ).toThrow(/protocol/i);
+
+    const { publicJwk, privateJwk } = await generateEd25519KeyPair('veritrust-test');
+    const veriManifest = await signManifestWithEntry(
+      { schema_version: '0.3', name: 'VeriTrust', jwks_url: '/peers/veritrust-reviews/jwks.json' },
+      privateJwk,
+    );
+    const swiftManifest = await signManifestWithEntry(
+      { schema_version: '0.3', name: 'SwiftShip', jwks_url: '/peers/swiftship-logistics/jwks.json' },
+      privateJwk,
+    );
+    const peerRuntime = new AgentifyRuntime({
+      fetchImpl: (async (input: RequestInfo | URL) => {
+        const u = String(input);
+        if (u.endsWith('veritrust-reviews/agent-manifest.json')) return Response.json(veriManifest);
+        if (u.endsWith('swiftship-logistics/agent-manifest.json')) return Response.json(swiftManifest);
+        if (u.endsWith('jwks.json')) return Response.json({ keys: [publicJwk] });
+        if (u.endsWith('veritrust-reviews/data.json')) {
+          return Response.json({
+            scores: { prod_fido_key_p2: { score: 4.8, sampleCount: 50, warrantyClaimRatePct: 0.4, badge: 'Lab Verified' } },
+          });
+        }
+        return Response.json({
+          rates: [{ id: 'eco_ground', label: 'Eco', etaDays: 4, baseCents: 600, perKgCents: 250, carbonGrams: 180 }],
+        });
+      }) as typeof fetch,
+    });
+    peerRuntime.peers.registerLinks({
+      schema_version: '0.3',
+      default_consent_required: true,
+      sly_data_stripping: true,
+      peers: [
+        {
+          id: 'swiftship_logistics',
+          name: 'SwiftShip',
+          description: 'Shipping',
+          manifest_url: '/peers/swiftship-logistics/agent-manifest.json',
+          jwks_url: '/peers/swiftship-logistics/jwks.json',
+          data_url: '/peers/swiftship-logistics/data.json',
+          origin: 'same-origin',
+          requested_scopes: ['shipping:quote'],
+          capabilities: ['get_shipping_quotes'],
+          trust_level: 'signed_demo_peer',
+        },
+        {
+          id: 'veritrust_reviews',
+          name: 'VeriTrust',
+          description: 'Reviews',
+          manifest_url: '/peers/veritrust-reviews/agent-manifest.json',
+          jwks_url: '/peers/veritrust-reviews/jwks.json',
+          data_url: '/peers/veritrust-reviews/data.json',
+          origin: 'same-origin',
+          requested_scopes: ['reviews:reliability'],
+          capabilities: ['get_reliability_scores'],
+          trust_level: 'signed_demo_peer',
+        },
+      ],
+    });
+    await peerRuntime.peers.grantConsent('veritrust_reviews');
+    const scores = await peerRuntime.fetchPeerReliabilityScores();
+    expect(scores['prod_fido_key_p2']?.score).toBe(4.8);
+
+    await peerRuntime.peers.grantConsent('swiftship_logistics');
+    peerRuntime.addToCart('prod_edge_node_x4', 1);
+    await peerRuntime.fetchPeerShippingQuotes();
+    expect(peerRuntime.getSelectedShipping().source).toBe('peer_swiftship');
+    peerRuntime.addToCart('prod_edge_node_x4', 1);
+    expect(peerRuntime.getSelectedShipping().source).toBe('default_store');
   });
 });

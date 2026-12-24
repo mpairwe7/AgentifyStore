@@ -85,19 +85,34 @@ function assert(cond, msg) {
 
 function loadKnownPrivateScalars() {
   const scalars = [];
-  try {
-    const store = JSON.parse(readFileSync(resolve(ROOT, 'scripts/demo-signing-key.jwk.json'), 'utf-8'));
-    if (store?.jwk?.d) scalars.push(store.jwk.d);
-  } catch {
-    // Env-based signing may run without local demo file.
+  let hasActiveStoreKey = false;
+  if (process.env.AGENTIFY_SIGNING_JWK) {
+    const parsed = JSON.parse(process.env.AGENTIFY_SIGNING_JWK);
+    if (typeof parsed?.d === 'string' && parsed.d.length >= 32) {
+      scalars.push(parsed.d);
+      hasActiveStoreKey = true;
+    }
+  } else {
+    try {
+      const store = JSON.parse(readFileSync(resolve(ROOT, 'scripts/demo-signing-key.jwk.json'), 'utf-8'));
+      if (typeof store?.jwk?.d === 'string' && store.jwk.d.length >= 32) {
+        scalars.push(store.jwk.d);
+        hasActiveStoreKey = true;
+      }
+    } catch {
+      // Handled explicitly below.
+    }
   }
   try {
     const peers = JSON.parse(readFileSync(resolve(ROOT, 'scripts/demo-peer-keys.jwk.json'), 'utf-8'));
     for (const key of ['swiftship_logistics', 'veritrust_reviews']) {
-      if (peers?.[key]?.d) scalars.push(peers[key].d);
+      if (typeof peers?.[key]?.d === 'string' && peers[key].d.length >= 32) scalars.push(peers[key].d);
     }
   } catch {
-    // Env-based signing may run without local demo peer file.
+    // Peer demo file may be absent in custom key environments.
+  }
+  if (!hasActiveStoreKey) {
+    throw new Error('VERIFY FAILED: active store signing key scalar unavailable for leak scan (set AGENTIFY_SIGNING_JWK or run npm run build:artifacts)');
   }
   return scalars;
 }

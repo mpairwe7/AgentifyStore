@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { CheckCircle2, Lock, ShieldCheck, X } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { PendingApprovalRequest } from '../runtime/orchestrator';
 
 interface ApprovalGateModalProps {
@@ -30,28 +31,56 @@ export function ApprovalGateModal({
 }: ApprovalGateModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_RAILS[0]);
   const primaryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  const isOpen = pending !== null || completedReceipt !== null;
+  const isOpen = pending !== null || completedReceipt !== null || error !== null;
 
-  useEffect(() => {
-    if (!isOpen) return;
-    primaryButtonRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (completedReceipt) onCloseReceipt();
-        else onDecline();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, completedReceipt, onDecline, onCloseReceipt]);
+  useDialogFocus(
+    isOpen,
+    dialogRef,
+    () => {
+      if (completedReceipt) onCloseReceipt();
+      else onDecline();
+    },
+    { initialFocusRef: primaryButtonRef, closeDisabled: signing },
+  );
 
   if (!isOpen) return null;
+
+  if (!pending && !completedReceipt && error) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation">
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Checkout quote error"
+          className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-4"
+        >
+          <h2 className="text-lg font-semibold text-ink">Unable to Open Checkout Gate</h2>
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </p>
+          <button
+            ref={primaryButtonRef}
+            type="button"
+            onClick={onDecline}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (completedReceipt) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation">
         <div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Order verified and confirmed"
@@ -131,6 +160,8 @@ export function ApprovalGateModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Human approval gate for AP2 checkout"
@@ -148,9 +179,10 @@ export function ApprovalGateModal({
           </div>
           <button
             type="button"
+            disabled={signing}
             onClick={onDecline}
             aria-label="Cancel checkout approval"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

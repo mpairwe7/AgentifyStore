@@ -181,29 +181,31 @@ export class OtariGatewayClient {
     slyData: SlyDataVault,
     options: { cacheable?: boolean; maxTokens?: number; temperature?: number } = {},
   ): Promise<OtariChatResult> {
-    if (!this.isLiveConfigured()) {
+    const snapshotConfig = this.config;
+    const snapshotKey = this.virtualKey;
+    if (snapshotConfig.preset === 'local_deterministic' || snapshotKey.length === 0 || snapshotConfig.baseUrl.trim().length === 0) {
       throw new Error('Otari live gateway is not configured (set preset and virtual key)');
     }
 
-    const extraSecrets = this.virtualKey ? [this.virtualKey] : [];
+    const extraSecrets = snapshotKey ? [snapshotKey] : [];
     const sanitizedPayload = sanitizeForExternalBoundary({ messages }, slyData, [], extraSecrets).sanitized;
     const promptChars = JSON.stringify(sanitizedPayload.messages).length;
     const maxTokens = options.maxTokens ?? 512;
     const temperature = options.temperature ?? 0.2;
     const estCostCents = estimateCostCents(promptChars, options.maxTokens ?? 256);
 
-    const models = [this.config.primaryModel, ...this.config.fallbackModels].filter(
+    const models = [snapshotConfig.primaryModel, ...snapshotConfig.fallbackModels].filter(
       (model, index, list) => model.trim().length > 0 && list.indexOf(model) === index,
     );
     const cacheKey = JSON.stringify({
-      baseUrl: this.config.baseUrl,
+      baseUrl: snapshotConfig.baseUrl,
       models,
       messages: sanitizedPayload.messages,
       maxTokens,
       temperature,
     });
 
-    if (this.config.cacheEnabled && options.cacheable) {
+    if (snapshotConfig.cacheEnabled && options.cacheable) {
       const hit = this.cache.get(cacheKey);
       if (hit) {
         this.cacheHits += 1;
@@ -215,13 +217,13 @@ export class OtariGatewayClient {
     }
 
     const committedSpend = this.sessionSpendCents + this.reservedSpendCents;
-    if (committedSpend + estCostCents > this.config.budgetCapCents) {
-      throw new BudgetExceededError(committedSpend, estCostCents, this.config.budgetCapCents);
+    if (committedSpend + estCostCents > snapshotConfig.budgetCapCents) {
+      throw new BudgetExceededError(committedSpend, estCostCents, snapshotConfig.budgetCapCents);
     }
 
     this.reservedSpendCents += estCostCents;
     try {
-      const endpoint = normalizeOtariChatCompletionsUrl(this.config.baseUrl, this.config.preset);
+      const endpoint = normalizeOtariChatCompletionsUrl(snapshotConfig.baseUrl, snapshotConfig.preset);
       const errors: string[] = [];
       const started = performance.now();
 
@@ -230,7 +232,7 @@ export class OtariGatewayClient {
           const response = await this.fetchImpl(endpoint, {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${this.virtualKey}`,
+              Authorization: `Bearer ${snapshotKey}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -239,12 +241,12 @@ export class OtariGatewayClient {
               temperature,
               max_tokens: maxTokens,
             }),
-            signal: AbortSignal.timeout(this.config.timeoutMs),
+            signal: AbortSignal.timeout(snapshotConfig.timeoutMs),
           });
 
           if (!response.ok) {
             errors.push(`${model}: HTTP ${response.status}`);
-            if (response.status === 401 || response.status === 403 || response.status === 400) {
+            if (response.status === 401 || response.status === 403) {
               break;
             }
             continue;
@@ -287,7 +289,7 @@ export class OtariGatewayClient {
             },
           };
 
-          if (this.config.cacheEnabled && options.cacheable) {
+          if (snapshotConfig.cacheEnabled && options.cacheable) {
             if (this.cache.size >= MAX_CACHE_ENTRIES) {
               const oldest = this.cache.keys().next().value;
               if (oldest !== undefined) this.cache.delete(oldest);

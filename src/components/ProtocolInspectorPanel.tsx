@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileCode2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { verifySignedManifest, type JwksDocument, type ManifestVerificationResult } from '../crypto/jws';
 import type { WebMcpRegistrationStatus } from '../runtime/webmcp';
@@ -34,8 +34,11 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
   const [tamperSimulated, setTamperSimulated] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
   const loadAndVerifyAll = useCallback(async (simulateTamper: boolean) => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setVerifying(true);
     setFetchError(null);
     try {
@@ -48,31 +51,50 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
 
       await Promise.all(
         TABS.map(async (tab) => {
-          const res = await fetch(tab.path);
-          if (!res.ok) {
-            nextContents[tab.id] = `HTTP ${res.status} fetching ${tab.path}`;
-            return;
-          }
-          const rawText = await res.text();
-          nextContents[tab.id] = rawText;
+          try {
+            const res = await fetch(tab.path);
+            if (!res.ok) {
+              nextContents[tab.id] = `HTTP ${res.status} fetching ${tab.path}`;
+              if (tab.signed) {
+                nextResults[tab.id] = { ok: false, reason: `HTTP ${res.status}` };
+              }
+              return;
+            }
+            const rawText = await res.text();
+            nextContents[tab.id] = rawText;
 
-          if (tab.signed) {
-            const parsed = JSON.parse(rawText) as Record<string, unknown>;
-            const candidate =
-              simulateTamper && tab.id === 'oaw'
-                ? { ...parsed, description: `${String(parsed['description'] ?? '')} [TAMPERED]` }
-                : parsed;
-            nextResults[tab.id] = await verifySignedManifest(candidate, jwks);
+            if (tab.signed) {
+              const parsed = JSON.parse(rawText) as Record<string, unknown>;
+              const candidate =
+                simulateTamper && tab.id === 'oaw'
+                  ? { ...parsed, description: `${String(parsed['description'] ?? '')} [TAMPERED]` }
+                  : parsed;
+              nextResults[tab.id] = await verifySignedManifest(candidate, jwks);
+            }
+          } catch (error) {
+            if (!nextContents[tab.id]) {
+              nextContents[tab.id] = error instanceof Error ? error.message : 'Failed to load artifact';
+            }
+            if (tab.signed) {
+              nextResults[tab.id] = {
+                ok: false,
+                reason: error instanceof Error ? error.message : 'Invalid JSON or verification error',
+              };
+            }
           }
         }),
       );
 
+      if (requestIdRef.current !== requestId) return;
       setContents(nextContents);
       setResults(nextResults);
     } catch (error) {
+      if (requestIdRef.current !== requestId) return;
       setFetchError(error instanceof Error ? error.message : 'Verification error');
     } finally {
-      setVerifying(false);
+      if (requestIdRef.current === requestId) {
+        setVerifying(false);
+      }
     }
   }, []);
 

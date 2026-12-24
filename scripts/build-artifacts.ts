@@ -336,16 +336,23 @@ async function main(): Promise<void> {
       name: 'AgentifyStore Concierge',
       description: 'Browser-native Open Agentic Web storefront supporting catalog search, floor-protected negotiation, peer federation, and AP2 human-approved checkout.',
       version: '1.0.0',
-      protocolVersion: '1.0',
       provider: {
         organization: 'AgentifyStore Open Reference',
         url: SITE_ORIGIN,
       },
+      defaultInputModes: ['application/json', 'text/plain'],
+      defaultOutputModes: ['application/json', 'text/plain'],
       supportedInterfaces: [
-        { protocol: 'OAW-0.3', url: '/agent-manifest.json' },
-        { protocol: 'WebMCP', url: 'document.modelContext' },
-        { protocol: 'UCP', url: '/.well-known/ucp' },
-        { protocol: 'MCP-JSONRPC', url: 'stdio://server.mcp_server' },
+        {
+          url: `${SITE_ORIGIN}/agent-manifest.json`,
+          protocolBinding: 'HTTP+JSON',
+          protocolVersion: '1.0',
+        },
+        {
+          url: `${SITE_ORIGIN}/mcp`,
+          protocolBinding: 'JSONRPC',
+          protocolVersion: '1.0',
+        },
       ],
       capabilities: {
         streaming: false,
@@ -388,57 +395,78 @@ async function main(): Promise<void> {
       ucp: {
         version: '2026-08-25',
         services: {
-          'dev.ucp.shopping': {
-            version: '2026-08-25',
-            spec: 'https://ucp.dev/specs/shopping',
-            runtime: '/runtime.js',
-            agent_manifest: '/agent-manifest.json',
-            mcp_entrypoint: 'python3 -m server.mcp_server',
-          },
+          'dev.ucp.shopping': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping',
+              transport: 'embedded',
+              endpoint: '/runtime.js',
+              schema: '/agent-manifest.json',
+            },
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping/mcp',
+              transport: 'mcp',
+              endpoint: 'stdio://server.mcp_server',
+              schema: 'https://ucp.dev/services/shopping/mcp.openrpc.json',
+            },
+          ],
         },
-        capabilities: [
-          {
-            name: 'dev.ucp.shopping.catalog',
-            version: '2026-08-25',
-            spec: 'https://ucp.dev/specs/shopping/catalog',
-            schema: 'https://ucp.dev/schemas/shopping/catalog.json',
-          },
-          {
-            name: 'dev.ucp.shopping.checkout',
-            version: '2026-08-25',
-            spec: 'https://ucp.dev/specs/shopping/checkout',
-            schema: 'https://ucp.dev/schemas/shopping/checkout.json',
-          },
-          {
-            name: 'dev.ucp.shopping.discount',
-            version: '2026-08-25',
-            spec: 'https://ucp.dev/specs/shopping/discount',
-            schema: 'https://ucp.dev/schemas/shopping/discount.json',
-            extends: 'dev.ucp.shopping.checkout',
-          },
-          {
-            name: 'dev.ucp.shopping.fulfillment',
-            version: '2026-08-25',
-            spec: 'https://ucp.dev/specs/shopping/fulfillment',
-            schema: 'https://ucp.dev/schemas/shopping/fulfillment.json',
-            extends: 'dev.ucp.shopping.checkout',
-          },
-          {
-            name: 'dev.ucp.ap2_mandate',
-            version: '2026-08-25',
-            spec: 'https://ucp.dev/specs/shopping/ap2_mandate',
-            schema: 'https://ucp.dev/schemas/shopping/ap2_mandate.json',
-            extends: 'dev.ucp.shopping.checkout',
-          },
-        ],
-        payment_handlers: [
-          {
-            id: 'ap2_browser_demo_signer',
-            type: 'ap2.sd-jwt.es256',
-            requires_human_presence: true,
-          },
-        ],
+        capabilities: {
+          'dev.ucp.shopping.catalog': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping/catalog',
+              schema: 'https://ucp.dev/schemas/shopping/catalog.json',
+            },
+          ],
+          'dev.ucp.shopping.checkout': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping/checkout',
+              schema: 'https://ucp.dev/schemas/shopping/checkout.json',
+            },
+          ],
+          'dev.ucp.shopping.discount': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping/discount',
+              schema: 'https://ucp.dev/schemas/shopping/discount.json',
+              extends: 'dev.ucp.shopping.checkout',
+            },
+          ],
+          'dev.ucp.shopping.fulfillment': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping/fulfillment',
+              schema: 'https://ucp.dev/schemas/shopping/fulfillment.json',
+              extends: 'dev.ucp.shopping.checkout',
+            },
+          ],
+          'dev.ucp.ap2_mandate': [
+            {
+              version: '2026-08-25',
+              spec: 'https://ucp.dev/specs/shopping/ap2_mandate',
+              schema: 'https://ucp.dev/schemas/shopping/ap2_mandate.json',
+              extends: 'dev.ucp.shopping.checkout',
+            },
+          ],
+        },
+        payment_handlers: {
+          'org.fidoalliance.ap2': [
+            {
+              id: 'ap2_browser_demo_signer',
+              version: '2026-08-25',
+              spec: 'https://fidoalliance.org/specs/ap2/v1',
+              config: {
+                type: 'ap2.sd-jwt.es256',
+                requires_human_presence: true,
+              },
+            },
+          ],
+        },
       },
+      keys: [exportPublicJwk(storeKey)],
     },
     storeKey,
   );

@@ -141,8 +141,9 @@ export function AgentConciergePanel({
             {msg.requiresApproval && (
               <button
                 type="button"
+                disabled={busy || totals.itemCount === 0}
                 onClick={onRequestCheckout}
-                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-negotiate px-4 text-sm font-semibold text-white transition-colors hover:bg-negotiate-hover"
+                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-negotiate px-4 text-sm font-semibold text-white transition-colors hover:bg-negotiate-hover disabled:opacity-50"
               >
                 <Lock className="h-4 w-4" aria-hidden="true" />
                 Open AP2 Approval Gate

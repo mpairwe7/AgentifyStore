@@ -119,11 +119,13 @@ export class AgentifyRuntime {
   private loaded: LoadedManifestState | null = null;
 
   private cart: readonly CartItem[];
+  private cartVersion = 0;
   private negotiatedDiscountCents = 0;
   private negotiatedCartFingerprint = 'empty';
   private negotiationHistory: readonly NegotiationRound[] = [];
   private shippingQuotes: readonly ShippingQuote[] = [DEFAULT_SHIPPING_OPTION];
   private selectedShipping: ShippingQuote = DEFAULT_SHIPPING_OPTION;
+  private shippingQuotesWeightGrams: number | null = null;
   private reliabilityScores: Record<string, PeerReliabilityScore> = {};
   private pendingApproval: PendingApprovalRequest | null = null;
   private orders: readonly OrderReceipt[];
@@ -223,6 +225,16 @@ export class AgentifyRuntime {
     return this.traces;
   }
 
+  private syncShippingForCurrentWeight(): void {
+    if (this.shippingQuotesWeightGrams === null) return;
+    const currentWeight = computeCartTotals(this.cart, 0, DEFAULT_SHIPPING_OPTION).totalWeightGrams;
+    if (currentWeight !== this.shippingQuotesWeightGrams) {
+      this.shippingQuotes = [DEFAULT_SHIPPING_OPTION];
+      this.selectedShipping = DEFAULT_SHIPPING_OPTION;
+      this.shippingQuotesWeightGrams = null;
+    }
+  }
+
   hydrate(state: {
     cart?: readonly CartItem[];
     orders?: readonly OrderReceipt[];
@@ -230,7 +242,11 @@ export class AgentifyRuntime {
     consents?: readonly PeerConsentGrant[];
     traces?: readonly TraceRecord[];
   }): void {
-    if (state.cart) this.cart = state.cart;
+    if (state.cart) {
+      this.cart = state.cart;
+      this.cartVersion += 1;
+      this.syncShippingForCurrentWeight();
+    }
     if (state.orders) this.orders = state.orders;
     if (state.traces) this.traces = state.traces;
     if (state.usedNonces) {
@@ -268,6 +284,8 @@ export class AgentifyRuntime {
   addToCart(productId: string, quantity = 1): { totals: CartTotals; clamped: boolean; error?: string } {
     const res = addCartItem(this.cart, productId, quantity);
     this.cart = res.items;
+    this.cartVersion += 1;
+    this.syncShippingForCurrentWeight();
     const nextFingerprint = computeCartTotals(this.cart, 0).cartFingerprint;
     if (nextFingerprint !== this.negotiatedCartFingerprint) {
       this.negotiatedDiscountCents = 0;
@@ -283,6 +301,8 @@ export class AgentifyRuntime {
   setCartQuantity(productId: ProductId, quantity: number): CartTotals {
     const res = updateCartQuantity(this.cart, productId, quantity);
     this.cart = res.items;
+    this.cartVersion += 1;
+    this.syncShippingForCurrentWeight();
     const nextFingerprint = computeCartTotals(this.cart, 0).cartFingerprint;
     if (nextFingerprint !== this.negotiatedCartFingerprint) {
       this.negotiatedDiscountCents = 0;
@@ -293,6 +313,8 @@ export class AgentifyRuntime {
 
   removeFromCart(productId: ProductId): CartTotals {
     this.cart = removeCartItem(this.cart, productId);
+    this.cartVersion += 1;
+    this.syncShippingForCurrentWeight();
     this.negotiatedDiscountCents = 0;
     this.negotiatedCartFingerprint = 'empty';
     this.negotiationHistory = [];
@@ -301,6 +323,10 @@ export class AgentifyRuntime {
 
   resetCart(): void {
     this.cart = clearCart();
+    this.cartVersion += 1;
+    this.shippingQuotes = [DEFAULT_SHIPPING_OPTION];
+    this.selectedShipping = DEFAULT_SHIPPING_OPTION;
+    this.shippingQuotesWeightGrams = null;
     this.negotiatedDiscountCents = 0;
     this.negotiatedCartFingerprint = 'empty';
     this.negotiationHistory = [];
@@ -359,10 +385,27 @@ export class AgentifyRuntime {
       };
     }
 
+    const startVersion = this.cartVersion;
     const result = await finalizeCheckout(quote, mandateBundle, this.usedNonces);
     if (result.ok) {
       this.orders = [result.receipt, ...this.orders];
-      this.resetCart();
+      if (this.cartVersion === startVersion) {
+        this.resetCart();
+      } else {
+        const settledQty = new Map(quote.lines.map((line) => [line.productId, line.quantity]));
+        this.cart = this.cart
+          .map((item) => {
+            const dec = settledQty.get(item.productId) ?? 0;
+            return { productId: item.productId, quantity: item.quantity - dec };
+          })
+          .filter((item) => item.quantity > 0);
+        this.cartVersion += 1;
+        this.syncShippingForCurrentWeight();
+        this.negotiatedDiscountCents = 0;
+        this.negotiatedCartFingerprint = 'empty';
+        this.negotiationHistory = [];
+        this.pendingApproval = null;
+      }
     }
     return result;
   }
@@ -373,20 +416,26 @@ export class AgentifyRuntime {
 
   async fetchPeerShippingQuotes(): Promise<readonly ShippingQuote[]> {
     const totals = this.getCartTotals();
+    const capturedWeight = totals.totalWeightGrams;
     const res = await this.peers.invokeCapability(
       'swiftship_logistics',
       'get_shipping_quotes',
       {
-        totalWeightGrams: Math.max(totals.totalWeightGrams, 400),
+        totalWeightGrams: Math.max(capturedWeight, 400),
         paymentToken: this.slyData.get('paymentToken'),
         otariApiKey: this.slyData.get('otariApiKey'),
         shippingAddress: this.slyData.get('shippingAddress'),
       },
       this.slyData,
     );
+    const currentWeight = computeCartTotals(this.cart, 0, DEFAULT_SHIPPING_OPTION).totalWeightGrams;
+    if (currentWeight !== capturedWeight) {
+      return this.shippingQuotes;
+    }
     const quotes = res.data as ShippingQuote[];
     if (Array.isArray(quotes) && quotes.length > 0) {
       this.shippingQuotes = [DEFAULT_SHIPPING_OPTION, ...quotes];
+      this.shippingQuotesWeightGrams = capturedWeight;
       const eco = quotes[0];
       if (eco) this.selectedShipping = eco;
     }
@@ -394,14 +443,17 @@ export class AgentifyRuntime {
   }
 
   async fetchPeerReliabilityScores(productIds?: readonly string[]): Promise<Readonly<Record<string, PeerReliabilityScore>>> {
+    const payload: Record<string, unknown> = {
+      customerEmail: this.slyData.get('customerEmail'),
+      otariApiKey: this.slyData.get('otariApiKey'),
+    };
+    if (productIds !== undefined) {
+      payload['productIds'] = productIds;
+    }
     const res = await this.peers.invokeCapability(
       'veritrust_reviews',
       'get_reliability_scores',
-      {
-        productIds: productIds ?? [],
-        customerEmail: this.slyData.get('customerEmail'),
-        otariApiKey: this.slyData.get('otariApiKey'),
-      },
+      payload,
       this.slyData,
     );
     const scores = res.data as Record<string, PeerReliabilityScore>;

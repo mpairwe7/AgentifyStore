@@ -13,6 +13,8 @@ BUNDLE_DISCOUNT_BPS = 500
 TAX_RATE_BPS = 825
 MAX_NEGOTIATION_ROUNDS = 3
 QUOTE_TTL_MINUTES = 10
+MAX_SAFE_INT = 9007199254740991
+MAX_REQUESTED_DISCOUNT_PCT = 1000.0
 
 
 def _is_strict_int(value: Any) -> bool:
@@ -31,28 +33,51 @@ def _utf16_sort_key(text: str) -> bytes:
     return text.encode("utf-16-be")
 
 
+def _format_jcs_number(value: int | float) -> str:
+    if isinstance(value, int):
+        if abs(value) > MAX_SAFE_INT:
+            raise ValueError(f"RFC 8785 integer exceeds safe IEEE-754 range: {value}")
+        return str(value)
+    if not math.isfinite(value):
+        raise ValueError(f"RFC 8785 JCS cannot serialize non-finite float: {value}")
+    if value == 0.0:
+        return "0"
+    if value.is_integer() and abs(value) < 1e21:
+        return str(int(value))
+    text = repr(value)
+    if "e" in text or "E" in text:
+        mantissa, exp = re.split(r"[eE]", text)
+        exp_int = int(exp)
+        sign = "+" if exp_int >= 0 else "-"
+        return f"{mantissa}e{sign}{abs(exp_int)}"
+    return text
+
+
+def _assert_no_unpaired_surrogates(text: str) -> None:
+    for ch in text:
+        code = ord(ch)
+        if 0xD800 <= code <= 0xDFFF:
+            raise ValueError("RFC 8785 JCS forbids unpaired UTF-16 surrogates")
+
+
 def _canonicalize_value(value: Any) -> str:
     if value is None:
         return "null"
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, int):
-        return str(value)
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError(f"RFC 8785 JCS cannot serialize non-finite float: {value}")
-        if value == 0.0:
-            return "0"
-        if value.is_integer():
-            return str(int(value))
-        return json.dumps(value)
+    if isinstance(value, (int, float)):
+        return _format_jcs_number(value)
     if isinstance(value, str):
+        _assert_no_unpaired_surrogates(value)
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, list):
         return "[" + ",".join(_canonicalize_value(item) for item in value) + "]"
     if isinstance(value, dict):
-        keys = sorted(value.keys(), key=_utf16_sort_key)
-        parts = [f"{json.dumps(str(k), ensure_ascii=False)}:{_canonicalize_value(value[k])}" for k in keys]
+        keys = sorted((str(k) for k in value.keys()), key=_utf16_sort_key)
+        parts: list[str] = []
+        for key in keys:
+            _assert_no_unpaired_surrogates(key)
+            parts.append(f"{json.dumps(key, ensure_ascii=False)}:{_canonicalize_value(value[key])}")
         return "{" + ",".join(parts) + "}"
     raise TypeError(f"Unsupported type for RFC 8785 JCS: {type(value).__name__}")
 
@@ -76,9 +101,12 @@ def _to_public_product(product: dict[str, Any]) -> dict[str, Any]:
 
 def _cart_fingerprint(cart_items: list[dict[str, Any]]) -> str:
     active = [
-        (str(entry.get("productId", "")), entry.get("quantity", 0))
+        (str(entry["productId"]), int(entry["quantity"]))
         for entry in cart_items
-        if isinstance(entry, dict) and _is_strict_int(entry.get("quantity")) and int(entry["quantity"]) > 0
+        if isinstance(entry, dict)
+        and isinstance(entry.get("productId"), str)
+        and _is_strict_int(entry.get("quantity"))
+        and int(entry["quantity"]) > 0
     ]
     if not active:
         return "empty"
@@ -97,7 +125,10 @@ def _compute_cart_totals(cart_items: list[dict[str, Any]]) -> dict[str, Any]:
     for entry in cart_items:
         if not isinstance(entry, dict):
             continue
-        product = catalog_by_id.get(entry.get("productId", ""))
+        product_id = entry.get("productId")
+        if not isinstance(product_id, str):
+            continue
+        product = catalog_by_id.get(product_id)
         qty = entry.get("quantity", 0)
         if not product or not _is_strict_int(qty) or qty <= 0:
             continue
@@ -146,7 +177,7 @@ class CatalogSearchTool:
         compare_ids = args.get("productIds")
 
         if isinstance(compare_ids, list) and compare_ids:
-            id_set = list(dict.fromkeys(str(i) for i in compare_ids))[:4]
+            id_set = list(dict.fromkeys(str(i) for i in compare_ids if isinstance(i, str)))[:4]
             by_id = {p["id"]: _to_public_product(p) for p in products}
             matched = [by_id[i] for i in id_set if i in by_id]
             return {"count": len(matched), "products": matched}
@@ -176,6 +207,56 @@ class CatalogSearchTool:
             results.append(_to_public_product(product))
 
         return {"count": len(results), "products": results}
+
+
+class CartMutationTool:
+    """Validates and normalizes cart addition requests against shared catalog stock."""
+
+    def invoke(self, args: dict[str, Any], sly_data: dict[str, Any] | None = None) -> dict[str, Any]:
+        del sly_data
+        product_id = args.get("productId")
+        quantity = args.get("quantity", 1)
+        if not isinstance(product_id, str) or not product_id:
+            return {"ok": False, "code": "INVALID_FORMAT", "message": "productId must be a non-empty string."}
+        if not _is_strict_int(quantity) or quantity <= 0:
+            return {"ok": False, "code": "INVALID_FORMAT", "message": "quantity must be a positive integer."}
+
+        catalog_by_id = {p["id"]: p for p in load_catalog()}
+        product = catalog_by_id.get(product_id)
+        if not product:
+            return {"ok": False, "code": "NOT_FOUND", "message": f"Unknown product '{product_id}'."}
+
+        stock = int(product["stock"])
+        capped = min(quantity, stock)
+        if capped == 0:
+            return {"ok": False, "code": "OUT_OF_STOCK", "message": f"{product['name']} is out of stock."}
+
+        return {
+            "ok": True,
+            "productId": product_id,
+            "quantity": capped,
+            "clamped": capped != quantity,
+            "unitPriceCents": int(product["priceCents"]),
+            "lineSubtotalCents": int(product["priceCents"]) * capped,
+        }
+
+
+class PeerCapabilityGateTool:
+    """Enforces browser-side visitor consent and Ed25519 verification before peer calls."""
+
+    def invoke(self, args: dict[str, Any], sly_data: dict[str, Any] | None = None) -> dict[str, Any]:
+        del sly_data
+        peer_id = args.get("peerId")
+        capability = args.get("capability")
+        if not isinstance(peer_id, str) or not isinstance(capability, str):
+            return {"ok": False, "code": "INVALID_FORMAT", "message": "peerId and capability must be strings."}
+        return {
+            "ok": False,
+            "code": "BROWSER_CONSENT_GATE",
+            "peerId": peer_id,
+            "capability": capability,
+            "message": "Peer capability calls require explicit browser visitor consent and Ed25519 verification.",
+        }
 
 
 class NegotiationEvaluatorTool:
@@ -213,12 +294,12 @@ class NegotiationEvaluatorTool:
         max_discount = totals["maxDiscountCents"]
 
         if target_total is not None:
-            if not _is_strict_int(target_total) or target_total <= 0:
-                return {"kind": "rejected", "round": round_num, "rationale": "Target total must be a positive integer in cents."}
+            if not _is_strict_int(target_total) or target_total <= 0 or target_total > MAX_SAFE_INT:
+                return {"kind": "rejected", "round": round_num, "rationale": "Target total must be a positive safe integer in cents."}
             requested_discount = max(0, subtotal - target_total)
         elif req_pct is not None:
-            if not _is_finite_number(req_pct) or float(req_pct) <= 0:
-                return {"kind": "rejected", "round": round_num, "rationale": "Requested discount must be a finite number > 0."}
+            if not _is_finite_number(req_pct) or float(req_pct) <= 0 or float(req_pct) > MAX_REQUESTED_DISCOUNT_PCT:
+                return {"kind": "rejected", "round": round_num, "rationale": f"Requested discount must be between 0 and {MAX_REQUESTED_DISCOUNT_PCT}%."}
             requested_discount = _js_round((subtotal * float(req_pct)) / 100.0)
         else:
             requested_discount = _js_round((subtotal * 10.0) / 100.0)
@@ -289,19 +370,23 @@ class CheckoutMandateVerifierTool:
             return {"ok": False, "message": "Cart is empty."}
 
         raw_shipping = args.get("shippingCents", 900)
-        if not _is_strict_int(raw_shipping):
-            return {"ok": False, "message": "shippingCents must be an integer."}
+        if not _is_strict_int(raw_shipping) or raw_shipping > MAX_SAFE_INT:
+            return {"ok": False, "message": "shippingCents must be a safe integer."}
         shipping_cents = max(0, raw_shipping)
 
         raw_negotiated = args.get("negotiatedDiscountCents", 0)
-        if not _is_strict_int(raw_negotiated):
-            return {"ok": False, "message": "negotiatedDiscountCents must be an integer."}
+        if not _is_strict_int(raw_negotiated) or raw_negotiated > MAX_SAFE_INT:
+            return {"ok": False, "message": "negotiatedDiscountCents must be a safe integer."}
         negotiated = max(0, raw_negotiated)
 
         rem_margin = max(0, totals["maxDiscountCents"] - totals["bundleDiscountCents"])
         bounded_neg = min(negotiated, rem_margin)
         taxable = max(0, totals["subtotalCents"] - totals["bundleDiscountCents"] - bounded_neg)
         tax_cents = _js_round((taxable * TAX_RATE_BPS) / 10000.0) if taxable > 0 else 0
+
+        total_cents = taxable + tax_cents + shipping_cents
+        if total_cents > MAX_SAFE_INT:
+            return {"ok": False, "message": "Computed totalCents exceeds safe integer range."}
 
         now = datetime.now(timezone.utc)
         issued_at = str(args.get("issuedAt") or now.isoformat().replace("+00:00", "Z"))
@@ -319,7 +404,7 @@ class CheckoutMandateVerifierTool:
             "shippingLabel": str(args.get("shippingLabel", "Standard Ground Shipping")),
             "shippingCents": shipping_cents,
             "taxCents": tax_cents,
-            "totalCents": taxable + tax_cents + shipping_cents,
+            "totalCents": total_cents,
             "cartFingerprint": totals["cartFingerprint"],
             "issuedAt": issued_at,
             "expiresAt": expires_at,

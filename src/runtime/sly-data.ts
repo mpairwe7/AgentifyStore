@@ -168,22 +168,25 @@ export function sanitizeForExternalBoundary<T>(
 
     if (seen.has(value)) return '[CIRCULAR_OMITTED]';
     seen.add(value);
-
-    if (Array.isArray(value)) {
-      return value.map((item, idx) => walk(item, `${path}[${idx}]`));
-    }
-
-    const out: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
-    for (const [key, prop] of Object.entries(value as Record<string, unknown>)) {
-      if (FORBIDDEN_PROTO_KEYS.has(key)) continue;
-      const fullPath = path ? `${path}.${key}` : key;
-      if (vault.isForbiddenKey(key) || extraNorm.has(normalizeKey(key))) {
-        redactedKeys.push(fullPath);
-        continue;
+    try {
+      if (Array.isArray(value)) {
+        return value.map((item, idx) => walk(item, `${path}[${idx}]`));
       }
-      out[key] = walk(prop, fullPath);
+
+      const out: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+      for (const [key, prop] of Object.entries(value as Record<string, unknown>)) {
+        if (FORBIDDEN_PROTO_KEYS.has(key)) continue;
+        const fullPath = path ? `${path}.${key}` : key;
+        if (vault.isForbiddenKey(key) || extraNorm.has(normalizeKey(key))) {
+          redactedKeys.push(fullPath);
+          continue;
+        }
+        out[key] = walk(prop, fullPath);
+      }
+      return out;
+    } finally {
+      seen.delete(value);
     }
-    return out;
   }
 
   const sanitized = walk(payload, '') as T;

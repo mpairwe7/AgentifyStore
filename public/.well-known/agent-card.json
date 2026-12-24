@@ -2,27 +2,28 @@
   "name": "AgentifyStore Concierge",
   "description": "Browser-native Open Agentic Web storefront supporting catalog search, floor-protected negotiation, peer federation, and AP2 human-approved checkout.",
   "version": "1.0.0",
-  "protocolVersion": "1.0",
   "provider": {
     "organization": "AgentifyStore Open Reference",
     "url": "https://agentifystore.example"
   },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
   "supportedInterfaces": [
     {
-      "protocol": "OAW-0.3",
-      "url": "/agent-manifest.json"
+      "url": "https://agentifystore.example/agent-manifest.json",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
     },
     {
-      "protocol": "WebMCP",
-      "url": "document.modelContext"
-    },
-    {
-      "protocol": "UCP",
-      "url": "/.well-known/ucp"
-    },
-    {
-      "protocol": "MCP-JSONRPC",
-      "url": "stdio://server.mcp_server"
+      "url": "https://agentifystore.example/mcp",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
     }
   ],
   "capabilities": {
@@ -92,7 +93,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "iQ1tnivtR7YCvQ-A790CdzeRhWgMTg-oqv_ufX0Tp7r3rj7JFGCf0_jnEwRe1kHTdLD4N4EsVqcfZ5hU1GRBDw"
+      "signature": "JZ5HXvKJLlyXlzCzuYr1oyn0h2tXRNnZ45llYKRSkw_qwWUKYG5XDQweA1YkNTdgvmmNcI0PBY-SD069nP5NBQ"
     }
   ]
 }

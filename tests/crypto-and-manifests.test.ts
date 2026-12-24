@@ -36,9 +36,15 @@ describe('RFC 8785 JCS canonicalization', () => {
     expect(canonicalizeJson(input)).toBe('{"a":[true,null,0,{"b":"hi","d":2}],"z":1}');
   });
 
-  it('throws on non-finite numbers', () => {
+  it('throws on non-finite numbers and unpaired UTF-16 surrogates, and handles sparse arrays', () => {
     expect(() => canonicalizeJson({ bad: Number.NaN })).toThrow();
     expect(() => canonicalizeJson({ bad: Number.POSITIVE_INFINITY })).toThrow();
+    expect(() => canonicalizeJson('\udead')).toThrow();
+    expect(() => canonicalizeJson({ ['\ud800']: 1 })).toThrow();
+    expect(canonicalizeJson('😀')).toBe('"😀"');
+    // eslint-disable-next-line no-sparse-arrays
+    expect(canonicalizeJson([1, , 3])).toBe('[1,null,3]');
+    expect(canonicalizeJson(new Array(1))).toBe('[null]');
   });
 });
 
@@ -60,6 +66,10 @@ describe('Ed25519 JWS signing and verification', () => {
 
     const tampered = compact.slice(0, -2) + (compact.endsWith('AA') ? 'BB' : 'AA');
     expect((await verifyJsonSignature(tampered, jwks)).ok).toBe(false);
+
+    const nullJwks = { keys: [null] } as unknown as JwksDocument;
+    expect((await verifySignedManifest(signed, nullJwks)).ok).toBe(false);
+    expect((await verifyJsonSignature(compact, nullJwks)).ok).toBe(false);
   });
 });
 
@@ -98,6 +108,31 @@ describe('Generated public/ manifests', () => {
     const rootManifest = readFileSync(resolve(PUBLIC_DIR, 'agent-manifest.json'), 'utf-8');
     const wellKnownManifest = readFileSync(resolve(PUBLIC_DIR, '.well-known/agent-manifest.json'), 'utf-8');
     expect(rootManifest).toBe(wellKnownManifest);
+  });
+
+  it('publishes conforming A2A 1.0 agent-card.json and UCP 2026-08-25 registries', () => {
+    const card = readJson('.well-known/agent-card.json');
+    expect(card['defaultInputModes']).toEqual(['application/json', 'text/plain']);
+    expect(card['defaultOutputModes']).toEqual(['application/json', 'text/plain']);
+    expect(card['protocolVersion']).toBeUndefined();
+    const interfaces = card['supportedInterfaces'] as Array<Record<string, unknown>>;
+    expect(interfaces.length).toBeGreaterThanOrEqual(1);
+    for (const iface of interfaces) {
+      expect(typeof iface['url']).toBe('string');
+      expect(typeof iface['protocolBinding']).toBe('string');
+      expect(iface['protocolVersion']).toBe('1.0');
+    }
+
+    const ucpDoc = readJson('.well-known/ucp');
+    const ucp = ucpDoc['ucp'] as Record<string, unknown>;
+    const services = ucp['services'] as Record<string, Array<Record<string, unknown>>>;
+    const capabilities = ucp['capabilities'] as Record<string, Array<Record<string, unknown>>>;
+    const handlers = ucp['payment_handlers'] as Record<string, Array<Record<string, unknown>>>;
+    expect(Array.isArray(services['dev.ucp.shopping'])).toBe(true);
+    expect(services['dev.ucp.shopping']?.[0]?.['transport']).toBe('embedded');
+    expect(Array.isArray(capabilities['dev.ucp.shopping.checkout'])).toBe(true);
+    expect(Array.isArray(handlers['org.fidoalliance.ap2'])).toBe(true);
+    expect(Array.isArray(ucpDoc['keys'])).toBe(true);
   });
 
   it('never leaks private Ed25519 scalar d anywhere inside public/', () => {

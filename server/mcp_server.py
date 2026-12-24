@@ -71,15 +71,19 @@ MAX_REQUEST_BYTES = 1024 * 1024
 def _reject_nan_constant(token: str) -> None:
     raise ValueError(f"Non-finite JSON constant not allowed: {token}")
 
-def handle_mcp_request(request: Any) -> dict[str, Any]:
+def handle_mcp_request(request: Any) -> dict[str, Any] | None:
     if not isinstance(request, dict):
         return {
             "jsonrpc": "2.0",
             "id": None,
             "error": {"code": -32600, "message": "Invalid Request: expected JSON object"},
         }
-    req_id = request.get("id")
     method = request.get("method")
+    has_id = "id" in request
+    if not has_id and isinstance(method, str) and method.startswith("notifications/"):
+        return None
+
+    req_id = request.get("id")
     raw_params = request.get("params")
     params = raw_params if isinstance(raw_params, dict) else {}
 
@@ -107,17 +111,30 @@ def handle_mcp_request(request: Any) -> dict[str, Any]:
                 "error": {"code": -32602, "message": "Tool arguments must be an object"},
             }
         args = raw_args or {}
-        if name == "search_catalog":
-            out = _catalog_tool.invoke(args)
-        elif name == "evaluate_negotiation":
-            out = _negotiation_tool.invoke(args)
-        elif name == "verify_checkout_quote":
-            out = _checkout_tool.invoke(args)
-        else:
+        try:
+            if name == "search_catalog":
+                out = _catalog_tool.invoke(args)
+            elif name == "evaluate_negotiation":
+                out = _negotiation_tool.invoke(args)
+            elif name == "verify_checkout_quote":
+                out = _checkout_tool.invoke(args)
+            else:
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": -32602, "message": f"Unknown tool: {name}"},
+                }
+        except (TypeError, ValueError, OverflowError) as exc:
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "error": {"code": -32602, "message": f"Unknown tool: {name}"},
+                "error": {"code": -32602, "message": f"Invalid tool arguments: {exc}"},
+            }
+        except Exception as exc:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32603, "message": f"Tool execution error: {exc}"},
             }
         return {
             "jsonrpc": "2.0",
@@ -183,6 +200,8 @@ def _run_stdio() -> None:
             response = handle_mcp_request(payload)
         except (json.JSONDecodeError, ValueError) as exc:
             response = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}}
+        if response is None:
+            continue
         sys.stdout.write(json.dumps(response) + "\n")
         sys.stdout.flush()
 
@@ -211,6 +230,11 @@ def _run_http(port: int) -> None:
             try:
                 payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_nan_constant)
                 response = handle_mcp_request(payload)
+                if response is None:
+                    self.send_response(204)
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    return
                 code = 200
             except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
                 response = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}}

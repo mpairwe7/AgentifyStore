@@ -145,7 +145,7 @@ Never execute payment without an explicit human-signed AP2 mandate.
         },
         "required": ["productId", "quantity"]
       },
-      "class": "server.coded_tools.store_tools.CatalogSearchTool",
+      "class": "server.coded_tools.store_tools.CartMutationTool",
       "annotations": {
         "readOnlyHint": false,
         "requiresApproval": false
@@ -185,7 +185,7 @@ Never execute payment without an explicit human-signed AP2 mandate.
         },
         "required": ["peerId", "capability"]
       },
-      "class": "server.coded_tools.store_tools.CatalogSearchTool",
+      "class": "server.coded_tools.store_tools.PeerCapabilityGateTool",
       "annotations": {
         "readOnlyHint": true,
         "requiresApproval": true

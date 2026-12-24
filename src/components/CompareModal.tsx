@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { Plus, X } from 'lucide-react';
 import { formatUsd, type PublicProduct } from '../domain/types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface CompareModalProps {
   readonly open: boolean;
@@ -10,22 +11,19 @@ interface CompareModalProps {
 }
 
 export function CompareModal({ open, products, onClose, onAddToCart }: CompareModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const isOpen = open && products.length >= 2;
+  useDialogFocus(isOpen, dialogRef, onClose);
 
-  if (!open || products.length < 2) return null;
+  if (!isOpen) return null;
 
   const specKeys = [...new Set(products.flatMap((p) => Object.keys(p.specs)))];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Compare hardware specifications"

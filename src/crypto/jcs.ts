@@ -3,6 +3,21 @@ function compareUtf16(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
+function assertValidUnicodeScalarString(value: string): void {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < value.length ? value.charCodeAt(i + 1) : 0;
+      if (next < 0xdc00 || next > 0xdfff) {
+        throw new TypeError('RFC 8785 JCS forbids unpaired high UTF-16 surrogates');
+      }
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      throw new TypeError('RFC 8785 JCS forbids unpaired low UTF-16 surrogates');
+    }
+  }
+}
+
 function serializeValue(value: unknown, seen: Set<object>): string {
   if (value === null) return 'null';
 
@@ -15,6 +30,7 @@ function serializeValue(value: unknown, seen: Set<object>): string {
       }
       return Object.is(value, -0) ? '0' : JSON.stringify(value);
     case 'string':
+      assertValidUnicodeScalarString(value);
       return JSON.stringify(value);
     case 'object': {
       if (seen.has(value)) {
@@ -23,11 +39,15 @@ function serializeValue(value: unknown, seen: Set<object>): string {
       seen.add(value);
       try {
         if (Array.isArray(value)) {
-          const items = value.map((item) =>
-            item === undefined || typeof item === 'function' || typeof item === 'symbol'
-              ? 'null'
-              : serializeValue(item, seen),
-          );
+          const items: string[] = [];
+          for (let i = 0; i < value.length; i += 1) {
+            const item = value[i];
+            items.push(
+              item === undefined || typeof item === 'function' || typeof item === 'symbol'
+                ? 'null'
+                : serializeValue(item, seen),
+            );
+          }
           return `[${items.join(',')}]`;
         }
 
@@ -35,6 +55,7 @@ function serializeValue(value: unknown, seen: Set<object>): string {
         const keys = Object.keys(record).sort(compareUtf16);
         const entries: string[] = [];
         for (const key of keys) {
+          assertValidUnicodeScalarString(key);
           const prop = record[key];
           if (prop === undefined || typeof prop === 'function' || typeof prop === 'symbol') {
             continue;
