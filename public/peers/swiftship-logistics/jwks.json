@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "OXDnvG_vZHnNYZRI50YePN3ic5ERBaSZCvF5Dc_jhAY",
+      "kid": "swiftship-demo-2026-12",
+      "use": "sig",
+      "alg": "EdDSA"
+    }
+  ]
+}

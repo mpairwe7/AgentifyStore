@@ -1,0 +1,71 @@
+{
+  "schema_version": "0.3",
+  "awp_version": "0.3",
+  "name": "AgentifyStore Commerce Concierge",
+  "description": "Multi-agent storefront network for catalog discovery, deterministic cart building, floor-protected negotiation, peer federation, and AP2 human-approved checkout.",
+  "version": "1.0.0",
+  "publisher": {
+    "name": "AgentifyStore",
+    "origin": "https://agentifystore.example",
+    "did": "did:web:agentifystore.example"
+  },
+  "front_agent": "store_concierge",
+  "network_definition": "/networks/agentify_store.network.json",
+  "hocon_source": "/networks/agentify_store.hocon",
+  "runtime_url": "/runtime.js",
+  "links_url": "/links.json",
+  "jwks_url": "/.well-known/jwks.json",
+  "inference_policy": {
+    "mode": "hybrid_browser_native",
+    "router": "mozilla-otari",
+    "default_base_url": "https://api.otari.ai/api",
+    "chat_completions_path": "/v1/chat/completions",
+    "byok_allowed": true,
+    "deterministic_fastpath": true
+  },
+  "capabilities": {
+    "streaming": false,
+    "webmcp_document_context": true,
+    "ap2_mandates": true,
+    "ucp_version": "2026-08-25",
+    "a2a_card": "/.well-known/agent-card.json",
+    "tools": [
+      "search_catalog",
+      "compare_products",
+      "add_to_cart",
+      "evaluate_negotiation",
+      "invoke_peer_capability",
+      "build_checkout_quote",
+      "finalize_checkout"
+    ]
+  },
+  "guardrails": {
+    "require_human_approval_for": [
+      "finalize_checkout",
+      "invoke_peer_capability"
+    ],
+    "sly_data_private_keys": [
+      "otariApiKey",
+      "paymentToken",
+      "shippingAddress",
+      "customerEmail",
+      "signingPrivateKey"
+    ],
+    "deny_origins": [],
+    "max_negotiation_rounds": 3,
+    "allow_below_floor_pricing": false
+  },
+  "discovery_refs": {
+    "agent_card": "/.well-known/agent-card.json",
+    "ucp": "/.well-known/ucp",
+    "ai_catalog": "/.well-known/ai-catalog.json",
+    "ard": "/.well-known/ard.json",
+    "agent_facts": "/.well-known/agentfacts.json"
+  },
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "5tNgQKfYT47orHF0VfubTuF6YMs4H5JU75QmpgsEBlEP1FNUanks8icEYLGTqmU_IyOo70IZ-wTRdfgsHPMrCg"
+    }
+  ]
+}

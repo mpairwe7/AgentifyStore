@@ -1,0 +1,73 @@
+{
+  "$schema": "https://ai-catalog.io/schemas/v1/ai-catalog.json",
+  "version": "1.0",
+  "publisher": {
+    "name": "AgentifyStore",
+    "domain": "agentifystore.example",
+    "did": "did:web:agentifystore.example",
+    "nanda_handle": "urn:nanda:agentifystore:concierge"
+  },
+  "resources": [
+    {
+      "resource_id": "urn:nanda:agentifystore:concierge",
+      "type": "agent-card",
+      "name": "AgentifyStore Concierge",
+      "description": "Primary browser-native Neuro SAN storefront concierge.",
+      "endpoint": "/agent-manifest.json",
+      "ard_enabled": true,
+      "capabilities": {
+        "modalities": [
+          "text",
+          "structured-json"
+        ],
+        "protocols": [
+          "oaw-0.3",
+          "a2a-1.0",
+          "ucp-2026-08-25",
+          "mcp",
+          "webmcp"
+        ]
+      },
+      "agent_facts_ref": "/.well-known/agentfacts.json",
+      "card_ref": "/.well-known/agent-card.json"
+    },
+    {
+      "resource_id": "urn:nanda:agentifystore:peer:swiftship",
+      "type": "peer-network",
+      "name": "SwiftShip Carbon Logistics",
+      "description": "Signed peer shipping rate and carbon estimator.",
+      "endpoint": "/peers/swiftship-logistics/agent-manifest.json",
+      "ard_enabled": true,
+      "capabilities": {
+        "modalities": [
+          "structured-json"
+        ],
+        "protocols": [
+          "oaw-0.3"
+        ]
+      }
+    },
+    {
+      "resource_id": "urn:nanda:agentifystore:peer:veritrust",
+      "type": "peer-network",
+      "name": "VeriTrust Hardware Reliability",
+      "description": "Signed peer hardware reliability ratings provider.",
+      "endpoint": "/peers/veritrust-reviews/agent-manifest.json",
+      "ard_enabled": true,
+      "capabilities": {
+        "modalities": [
+          "structured-json"
+        ],
+        "protocols": [
+          "oaw-0.3"
+        ]
+      }
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "q4uvbDyWizwhVAF57gSV74nFBfh9-f3199wtgAAN1LTNl-Nmby34eTk1bKBDVs4GQJXmyE2bzaRESGv_LgaXDw"
+    }
+  ]
+}

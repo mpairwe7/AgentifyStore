@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "Ze4Ea7u7F4HHtKlHsxEtpD4XFTcjNnFWD2hDNJA7fMI",
+      "kid": "veritrust-demo-2026-12",
+      "use": "sig",
+      "alg": "EdDSA"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "ard_version": "1.0",
+  "catalog_ref": "/.well-known/ai-catalog.json",
+  "nanda_switchboard": {
+    "handle": "urn:nanda:agentifystore:concierge",
+    "resolution_mode": "static_well_known"
+  },
+  "query_capabilities": [
+    "filter_by_protocol",
+    "filter_by_capability",
+    "verify_jws_signature"
+  ],
+  "indexed_resources": [
+    {
+      "id": "urn:nanda:agentifystore:concierge",
+      "protocols": [
+        "oaw-0.3",
+        "a2a-1.0",
+        "ucp-2026-08-25",
+        "webmcp",
+        "mcp"
+      ]
+    },
+    {
+      "id": "urn:nanda:agentifystore:peer:swiftship",
+      "protocols": [
+        "oaw-0.3"
+      ]
+    },
+    {
+      "id": "urn:nanda:agentifystore:peer:veritrust",
+      "protocols": [
+        "oaw-0.3"
+      ]
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "FEtMqSUEBBhcGOCLk4I-8x-t8Iju0_OM4r1fqq1bkUIXnbjz332oR-YfP-SlDB7vQQSKZ1l8QYPLl7JJBK05BQ"
+    }
+  ]
+}

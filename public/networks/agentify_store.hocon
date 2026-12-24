@@ -1,0 +1,232 @@
+// AgentifyStore — Cognizant Neuro SAN Declarative Agent Network
+// Open Agentic Web (OAW) MVP Profile 0.3 — Single Source of Truth
+{
+  "metadata": {
+    "network_id": "agentifystore_commerce",
+    "display_name": "AgentifyStore Commerce Concierge",
+    "description": "Multi-agent storefront network for catalog discovery, deterministic cart building, floor-protected negotiation, peer federation, and AP2 human-approved checkout.",
+    "version": "1.0.0",
+    "profile": "oaw-0.3",
+    "front_agent": "store_concierge",
+    "sample_queries": [
+      "Assemble a creator desk kit under $650 and negotiate 12% off",
+      "Compare edge AI compute kits and quote peer shipping",
+      "Prepare my cart for AP2-signed checkout approval"
+    ]
+  },
+
+  "llm_config": {
+    "model_name": "otari/auto-router",
+    "provider": "mozilla-otari",
+    "base_url": "https://api.otari.ai/api",
+    "fallback_models": ["gpt-4.1-mini", "claude-3.5-haiku"],
+    "temperature": 0.2,
+    "max_tokens": 1024,
+    "byok_allowed": true
+  },
+
+  "guardrails": {
+    "require_human_approval_for": ["finalize_checkout", "invoke_peer_capability"],
+    "sly_data_private_keys": [
+      "otariApiKey",
+      "paymentToken",
+      "shippingAddress",
+      "customerEmail",
+      "signingPrivateKey"
+    ],
+    "deny_origins": [],
+    "max_negotiation_rounds": 3,
+    "allow_below_floor_pricing": false
+  },
+
+  "tools": [
+    {
+      "name": "store_concierge",
+      "function": {
+        "description": "Front-facing orchestrator that routes shopping goals to catalog, negotiation, peer federation, and checkout guardian specialists."
+      },
+      "instructions": """
+You are the AgentifyStore front agent operating inside the visitor's browser.
+Route routine product lookups to catalog_specialist, pricing requests to
+negotiation_agent, external shipping/reliability queries to peer_federator
+(only after visitor consent), and every checkout request to checkout_guardian.
+Never execute payment without an explicit human-signed AP2 mandate.
+""",
+      "tools": [
+        "catalog_specialist",
+        "negotiation_agent",
+        "peer_federator",
+        "checkout_guardian"
+      ]
+    },
+    {
+      "name": "catalog_specialist",
+      "function": {
+        "description": "Searches, filters, compares, and adds AgentifyStore hardware items to the local shopping cart using deterministic zero-token tools."
+      },
+      "instructions": "Prefer exact catalog SKU and price facts in integer cents. Never invent stock or discounts.",
+      "tools": ["search_catalog", "compare_products", "add_to_cart"]
+    },
+    {
+      "name": "negotiation_agent",
+      "function": {
+        "description": "Negotiates cart bundle discounts deterministically without breaching merchant floor margins."
+      },
+      "instructions": "Always validate proposals through evaluate_negotiation. Never reveal internal floor margins in agent replies; production deployments enforce floors server-side via server/coded_tools/store_tools.py.",
+      "tools": ["evaluate_negotiation"]
+    },
+    {
+      "name": "peer_federator",
+      "function": {
+        "description": "Calls consented peer agent networks listed in /links.json with sly_data stripped."
+      },
+      "instructions": "Verify Ed25519 manifest signature and visitor consent grant before every cross-origin capability call.",
+      "tools": ["invoke_peer_capability"]
+    },
+    {
+      "name": "checkout_guardian",
+      "function": {
+        "description": "Constructs canonical JCS checkout quotes and strictly gates finalization on AP2 Checkout and Payment Mandates."
+      },
+      "instructions": "Pause execution at awaiting_user_approval until valid ECDSA P-256 AP2 mandates are supplied by the human buyer.",
+      "tools": ["build_checkout_quote", "finalize_checkout"]
+    },
+    {
+      "name": "search_catalog",
+      "function": {
+        "description": "Search AgentifyStore catalog by query text, category, or maximum price in cents."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Free-text search term." },
+          "category": { "type": "string", "description": "Optional category slug." },
+          "maxPriceCents": { "type": "integer", "description": "Optional unit price ceiling in cents." }
+        },
+        "required": []
+      },
+      "class": "server.coded_tools.store_tools.CatalogSearchTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "compare_products",
+      "function": {
+        "description": "Return a side-by-side specification comparison for two to four product IDs."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "description": "Array of product IDs to compare."
+          }
+        },
+        "required": ["productIds"]
+      },
+      "class": "server.coded_tools.store_tools.CatalogSearchTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "add_to_cart",
+      "function": {
+        "description": "Add a quantity of a product to the browser-local cart while enforcing stock limits."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "productId": { "type": "string", "description": "Product identifier." },
+          "quantity": { "type": "integer", "description": "Units to add (1..stock)." }
+        },
+        "required": ["productId", "quantity"]
+      },
+      "class": "server.coded_tools.store_tools.CartMutationTool",
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "evaluate_negotiation",
+      "function": {
+        "description": "Evaluate a buyer discount request against deterministic floor margins and bundle rules."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "requestedDiscountPct": { "type": "number", "description": "Desired percent discount off subtotal." },
+          "targetTotalCents": { "type": "integer", "description": "Optional target subtotal in cents." },
+          "reason": { "type": "string", "description": "Optional buyer negotiation rationale." }
+        },
+        "required": []
+      },
+      "class": "server.coded_tools.store_tools.NegotiationEvaluatorTool",
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "invoke_peer_capability",
+      "function": {
+        "description": "Execute a capability on a consented, signature-verified peer network with sly_data removed."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "peerId": { "type": "string", "description": "Peer identifier declared in /links.json." },
+          "capability": { "type": "string", "description": "Target peer tool name." },
+          "payload": { "type": "object", "description": "Public non-PII request payload." }
+        },
+        "required": ["peerId", "capability"]
+      },
+      "class": "server.coded_tools.store_tools.PeerCapabilityGateTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": true
+      }
+    },
+    {
+      "name": "build_checkout_quote",
+      "function": {
+        "description": "Build a deterministic JCS-canonicalized checkout quote with SHA-256 quoteHash."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "shippingOptionId": { "type": "string", "description": "Selected shipping option identifier." }
+        },
+        "required": []
+      },
+      "class": "server.coded_tools.store_tools.CheckoutMandateVerifierTool",
+      "annotations": {
+        "readOnlyHint": true,
+        "requiresApproval": false
+      }
+    },
+    {
+      "name": "finalize_checkout",
+      "function": {
+        "description": "Finalize an order ONLY after verifying cryptographically signed AP2 Checkout and Payment Mandates."
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "quoteHash": { "type": "string", "description": "SHA-256 hash of the canonical checkout quote." },
+          "mandateBundle": { "type": "object", "description": "User-signed AP2 Checkout and Payment Mandates." }
+        },
+        "required": ["quoteHash", "mandateBundle"]
+      },
+      "class": "server.coded_tools.store_tools.CheckoutMandateVerifierTool",
+      "annotations": {
+        "readOnlyHint": false,
+        "requiresApproval": true
+      }
+    }
+  ]
+}

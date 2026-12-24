@@ -1,0 +1,27 @@
+{
+  "schema_version": "0.3",
+  "name": "SwiftShip Carbon Logistics",
+  "description": "Peer agent network providing weight-based shipping quotes and carbon footprints.",
+  "front_agent": "shipping_quoter",
+  "network_definition": "/peers/swiftship-logistics/network.json",
+  "data_endpoint": "/peers/swiftship-logistics/data.json",
+  "jwks_url": "/peers/swiftship-logistics/jwks.json",
+  "capabilities": {
+    "tools": [
+      "get_shipping_quotes"
+    ]
+  },
+  "guardrails": {
+    "sly_data_private_keys": [
+      "paymentToken",
+      "otariApiKey",
+      "customerEmail"
+    ]
+  },
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6InN3aWZ0c2hpcC1kZW1vLTIwMjYtMTIiLCJ0eXAiOiJKV1MifQ",
+      "signature": "GUuLEKMxhccAJnGP1Ti7wbKF1O2Re8GgDfHAlfdB2qAAHLvfIpEsBbhKuI5CobOZ2KU5uAPGt0jCtJmxlpkRCQ"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "ucp": {
+    "version": "2026-08-25",
+    "services": {
+      "dev.ucp.shopping": [
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping",
+          "transport": "embedded",
+          "endpoint": "/runtime.js",
+          "schema": "/agent-manifest.json"
+        },
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping/mcp",
+          "transport": "mcp",
+          "endpoint": "stdio://server.mcp_server",
+          "schema": "https://ucp.dev/services/shopping/mcp.openrpc.json"
+        }
+      ]
+    },
+    "capabilities": {
+      "dev.ucp.shopping.catalog": [
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping/catalog",
+          "schema": "https://ucp.dev/schemas/shopping/catalog.json"
+        }
+      ],
+      "dev.ucp.shopping.checkout": [
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping/checkout",
+          "schema": "https://ucp.dev/schemas/shopping/checkout.json"
+        }
+      ],
+      "dev.ucp.shopping.discount": [
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping/discount",
+          "schema": "https://ucp.dev/schemas/shopping/discount.json",
+          "extends": "dev.ucp.shopping.checkout"
+        }
+      ],
+      "dev.ucp.shopping.fulfillment": [
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping/fulfillment",
+          "schema": "https://ucp.dev/schemas/shopping/fulfillment.json",
+          "extends": "dev.ucp.shopping.checkout"
+        }
+      ],
+      "dev.ucp.ap2_mandate": [
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/specs/shopping/ap2_mandate",
+          "schema": "https://ucp.dev/schemas/shopping/ap2_mandate.json",
+          "extends": "dev.ucp.shopping.checkout"
+        }
+      ]
+    },
+    "payment_handlers": {
+      "org.fidoalliance.ap2": [
+        {
+          "id": "ap2_browser_demo_signer",
+          "version": "2026-08-25",
+          "spec": "https://fidoalliance.org/specs/ap2/v1",
+          "config": {
+            "type": "ap2.sd-jwt.es256",
+            "requires_human_presence": true
+          }
+        }
+      ]
+    }
+  },
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "exq38oSBK-NwnHNx1L0iM5ByWHsJMvwvFOdtHePY0CE",
+      "kid": "agentifystore-demo-2026-12",
+      "use": "sig",
+      "alg": "EdDSA"
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "enAPgn6o469ZZxdj4q267jdxiPyl8GD0pAQHCz6Xq75nlujEH9qG8eC78Xs2pMM4Ah5BUn9vlJSbrcqkzkjjBw"
+    }
+  ]
+}

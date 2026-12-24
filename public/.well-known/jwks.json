@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "exq38oSBK-NwnHNx1L0iM5ByWHsJMvwvFOdtHePY0CE",
+      "kid": "agentifystore-demo-2026-12",
+      "use": "sig",
+      "alg": "EdDSA"
+    }
+  ]
+}

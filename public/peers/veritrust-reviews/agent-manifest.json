@@ -1,0 +1,27 @@
+{
+  "schema_version": "0.3",
+  "name": "VeriTrust Hardware Reliability",
+  "description": "Peer agent network returning independent hardware reliability scores and warranty metrics.",
+  "front_agent": "reliability_oracle",
+  "network_definition": "/peers/veritrust-reviews/network.json",
+  "data_endpoint": "/peers/veritrust-reviews/data.json",
+  "jwks_url": "/peers/veritrust-reviews/jwks.json",
+  "capabilities": {
+    "tools": [
+      "get_reliability_scores"
+    ]
+  },
+  "guardrails": {
+    "sly_data_private_keys": [
+      "paymentToken",
+      "otariApiKey",
+      "shippingAddress"
+    ]
+  },
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6InZlcml0cnVzdC1kZW1vLTIwMjYtMTIiLCJ0eXAiOiJKV1MifQ",
+      "signature": "pNH824JpJx_yfO0-U4w_iUF_Id2AlUD-byyqWg5maserQg60w6S6BR0YTjp7XV_W5hjczzzgruHCP0zqIfckCg"
+    }
+  ]
+}

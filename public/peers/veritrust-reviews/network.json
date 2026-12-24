@@ -1,0 +1,9 @@
+{
+  "networkId": "veritrust_reviews",
+  "displayName": "VeriTrust Hardware Reliability",
+  "version": "1.0.0",
+  "frontAgent": "reliability_oracle",
+  "tools": [
+    "get_reliability_scores"
+  ]
+}

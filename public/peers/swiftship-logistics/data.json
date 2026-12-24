@@ -1,0 +1,29 @@
+{
+  "provider": "SwiftShip Carbon Logistics",
+  "rates": [
+    {
+      "id": "eco_ground",
+      "label": "Eco Ground (Carbon Neutral)",
+      "etaDays": 4,
+      "baseCents": 600,
+      "perKgCents": 250,
+      "carbonGrams": 180
+    },
+    {
+      "id": "priority_air",
+      "label": "Priority Express Air",
+      "etaDays": 2,
+      "baseCents": 1800,
+      "perKgCents": 500,
+      "carbonGrams": 920
+    },
+    {
+      "id": "local_locker",
+      "label": "Smart Locker Pickup",
+      "etaDays": 3,
+      "baseCents": 0,
+      "perKgCents": 0,
+      "carbonGrams": 65
+    }
+  ]
+}

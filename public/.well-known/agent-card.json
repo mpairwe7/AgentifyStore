@@ -1,0 +1,99 @@
+{
+  "name": "AgentifyStore Concierge",
+  "description": "Browser-native Open Agentic Web storefront supporting catalog search, floor-protected negotiation, peer federation, and AP2 human-approved checkout.",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "AgentifyStore Open Reference",
+    "url": "https://agentifystore.example"
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "supportedInterfaces": [
+    {
+      "url": "https://agentifystore.example/agent-manifest.json",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    },
+    {
+      "url": "https://agentifystore.example/mcp",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": true,
+    "extensions": [
+      {
+        "uri": "https://fidoalliance.org/specs/ap2/v1",
+        "description": "Requires ECDSA P-256 signed CheckoutMandateSdJwt and PaymentMandateSdJwt before order finalization.",
+        "required": true
+      },
+      {
+        "uri": "https://ucp.dev/specs/shopping/2026-08-25",
+        "description": "Universal Commerce Protocol catalog, discount, fulfillment, and checkout contract.",
+        "required": false
+      }
+    ]
+  },
+  "skills": [
+    {
+      "id": "search_catalog",
+      "name": "Search Catalog",
+      "description": "Deterministic search, filter, and comparison over hardware catalog.",
+      "tags": [
+        "commerce",
+        "catalog"
+      ]
+    },
+    {
+      "id": "negotiate_cart",
+      "name": "Negotiate Cart",
+      "description": "Floor-margin-enforced multi-round bundle discount negotiation.",
+      "tags": [
+        "commerce",
+        "negotiation"
+      ]
+    },
+    {
+      "id": "peer_federation",
+      "name": "Federate Peers",
+      "description": "Query consented shipping and review peers with sly_data stripped.",
+      "tags": [
+        "federation",
+        "privacy"
+      ]
+    },
+    {
+      "id": "ap2_checkout",
+      "name": "AP2 Checkout Gate",
+      "description": "Prepare JCS checkout quote and verify human-signed AP2 mandates.",
+      "tags": [
+        "checkout",
+        "ap2",
+        "security"
+      ]
+    }
+  ],
+  "securitySchemes": {
+    "otariVirtualKey": {
+      "type": "http",
+      "scheme": "bearer",
+      "description": "Optional client-local Mozilla Otari virtual key (otari-mk-...) stored in browser only."
+    }
+  },
+  "jwksUri": "/.well-known/jwks.json",
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
+      "signature": "JZ5HXvKJLlyXlzCzuYr1oyn0h2tXRNnZ45llYKRSkw_qwWUKYG5XDQweA1YkNTdgvmmNcI0PBY-SD069nP5NBQ"
+    }
+  ]
+}
