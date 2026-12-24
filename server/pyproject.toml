@@ -1,0 +1,13 @@
+[project]
+name = "agentifystore-server"
+version = "1.0.0"
+description = "Optional Python Cognizant Neuro SAN CodedTool and MCP JSON-RPC 2.0 server sharing AgentifyStore's catalog."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
