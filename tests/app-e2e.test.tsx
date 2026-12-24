@@ -97,4 +97,34 @@ describe('AgentifyStore end-to-end UI flow', () => {
     await user.click(screen.getByRole('button', { name: /Otari & Traces/i }));
     expect(screen.getByText(/Otari Control Plane & Traces/i)).toBeInTheDocument();
   });
+
+  it('supports prompt-injection walkthrough block, product quick-view, conformance auditor, and store generator', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Ed25519 Verified')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Block Injection/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Blocked by PG-/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /View specifications for NeuroNode Edge X4 Compute Kit/i }));
+    expect(screen.getByRole('dialog', { name: /Product details for NeuroNode Edge X4 Compute Kit/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Close product details/i }));
+
+    await user.click(screen.getByRole('button', { name: /Protocols & Trust/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/OAW 0\.3 Conformance Auditor/i)).toBeInTheDocument();
+      expect(screen.getByText(/Stage 1 PASS/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Store Generator/i }));
+    await user.click(screen.getByRole('button', { name: /Generate & Ed25519-Sign Kit/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Ed25519 Self-Verified/i)).toBeInTheDocument();
+    });
+  });
 });

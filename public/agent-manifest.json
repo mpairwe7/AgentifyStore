@@ -53,7 +53,8 @@
     ],
     "deny_origins": [],
     "max_negotiation_rounds": 3,
-    "allow_below_floor_pricing": false
+    "allow_below_floor_pricing": false,
+    "prompt_injection_defense": true
   },
   "discovery_refs": {
     "agent_card": "/.well-known/agent-card.json",
@@ -65,7 +66,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "5tNgQKfYT47orHF0VfubTuF6YMs4H5JU75QmpgsEBlEP1FNUanks8icEYLGTqmU_IyOo70IZ-wTRdfgsHPMrCg"
+      "signature": "NDWiKY-6xAYcWmR3RcvRnYMLpyLBGiojknSLOrJTho36e8m14qMQTYFbqW7-87xVtk-0w7emSdbOTPKj2JEdDw"
     }
   ]
 }

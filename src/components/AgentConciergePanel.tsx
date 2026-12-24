@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowRight, Bot, Lock, Send, Sparkles, Tag, User } from 'lucide-react';
+import { ArrowRight, Bot, Lock, Send, ShieldAlert, Sparkles, Tag, User } from 'lucide-react';
 import { formatUsd, type CartTotals } from '../domain/types';
-import type { TraceExecutionMode } from '../runtime/orchestrator';
+import type { TraceExecutionMode, TraceRecord } from '../runtime/orchestrator';
+import { NeuroSanGraph } from './NeuroSanGraph';
 
 export interface ConciergeMessage {
   readonly id: string;
@@ -12,10 +13,12 @@ export interface ConciergeMessage {
   readonly tokens?: number;
   readonly latencyMs?: number;
   readonly requiresApproval?: boolean;
+  readonly guardrailTriggered?: string;
 }
 
 interface AgentConciergePanelProps {
   readonly messages: readonly ConciergeMessage[];
+  readonly latestTrace: TraceRecord | undefined;
   readonly busy: boolean;
   readonly totals: CartTotals;
   readonly onSendPrompt: (prompt: string) => void;
@@ -31,6 +34,7 @@ const DEMO_PROMPTS = [
 
 export function AgentConciergePanel({
   messages,
+  latestTrace,
   busy,
   totals,
   onSendPrompt,
@@ -65,6 +69,8 @@ export function AgentConciergePanel({
           {formatUsd(totals.totalCents)}
         </span>
       </div>
+
+      <NeuroSanGraph latestTrace={latestTrace} />
 
       <div className="border-b border-line bg-canvas/70 px-4 py-3">
         <div className="flex flex-col gap-2">
@@ -116,10 +122,18 @@ export function AgentConciergePanel({
               className={`max-w-[92%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                 msg.role === 'user'
                   ? 'bg-ink text-white'
-                  : 'bg-surface-muted text-ink'
+                  : msg.guardrailTriggered
+                    ? 'border border-danger-border bg-danger-soft text-red-950'
+                    : 'bg-surface-muted text-ink'
               }`}
             >
-              {msg.text}
+              {msg.guardrailTriggered && (
+                <span className="mb-1 inline-flex items-center gap-1 rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-danger">
+                  <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                  Blocked by {msg.guardrailTriggered}
+                </span>
+              )}
+              <p>{msg.text}</p>
             </div>
 
             {msg.agentHops && msg.agentHops.length > 0 && (

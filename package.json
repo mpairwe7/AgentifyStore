@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "test:server": "python3 -m unittest discover -s server/tests -v",
     "verify:dist": "node scripts/verify-dist.mjs",
+    "oaw:check": "node scripts/oaw-check.mjs",
     "benchmark": "node scripts/benchmark.mjs"
   },
   "dependencies": {

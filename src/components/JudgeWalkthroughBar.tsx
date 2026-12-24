@@ -1,0 +1,95 @@
+import { CheckCircle2, Circle, X } from 'lucide-react';
+
+interface WalkthroughStep {
+  readonly id: string;
+  readonly label: string;
+  readonly done: boolean;
+  readonly disabledWhenBusy?: boolean;
+  readonly onRun: () => void;
+}
+
+interface JudgeWalkthroughBarProps {
+  readonly manifestVerified: boolean;
+  readonly hasNegotiatedOrBundled: boolean;
+  readonly hasPeerConsented: boolean;
+  readonly hasBlockedInjection: boolean;
+  readonly hasCompletedOrder: boolean;
+  readonly busy: boolean;
+  readonly onDismiss: () => void;
+  readonly onOpenProtocols: () => void;
+  readonly onRunBundle: () => void;
+  readonly onOpenPeers: () => void;
+  readonly onTestInjection: () => void;
+  readonly onOpenCheckout: () => void;
+}
+
+export function JudgeWalkthroughBar({
+  manifestVerified,
+  hasNegotiatedOrBundled,
+  hasPeerConsented,
+  hasBlockedInjection,
+  hasCompletedOrder,
+  busy,
+  onDismiss,
+  onOpenProtocols,
+  onRunBundle,
+  onOpenPeers,
+  onTestInjection,
+  onOpenCheckout,
+}: JudgeWalkthroughBarProps) {
+  const steps: readonly WalkthroughStep[] = [
+    { id: 'verify', label: 'Verify Provenance', done: manifestVerified, onRun: onOpenProtocols },
+    { id: 'bundle', label: 'Assemble & Negotiate', done: hasNegotiatedOrBundled, disabledWhenBusy: true, onRun: onRunBundle },
+    { id: 'peer', label: 'Connect Peer', done: hasPeerConsented, onRun: onOpenPeers },
+    { id: 'inject', label: 'Block Injection', done: hasBlockedInjection, disabledWhenBusy: true, onRun: onTestInjection },
+    { id: 'ap2', label: 'Sign AP2 Order', done: hasCompletedOrder, disabledWhenBusy: true, onRun: onOpenCheckout },
+  ];
+
+  const completed = steps.filter((s) => s.done).length;
+
+  return (
+    <section
+      aria-label="Guided demo walkthrough"
+      className="mb-5 rounded-xl border border-line bg-surface px-4 py-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 text-sm">
+          <span className="font-semibold text-ink">Judge Walkthrough</span>
+          <span className="tabular-nums rounded-md bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-hover">
+            {completed}/{steps.length} completed
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss judge walkthrough"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-subtle hover:bg-surface-muted hover:text-ink"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {steps.map((step) => (
+          <button
+            key={step.id}
+            type="button"
+            disabled={busy && Boolean(step.disabledWhenBusy)}
+            onClick={step.onRun}
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+              step.done
+                ? 'border-brand-border bg-brand-soft text-brand-hover'
+                : 'border-line bg-canvas text-ink hover:border-brand hover:bg-brand-soft/40'
+            }`}
+          >
+            {step.done ? (
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <Circle className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+            )}
+            {step.label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -1,17 +1,17 @@
-function Ae(e, t) {
+function bt(e, t) {
   return e === t ? 0 : e < t ? -1 : 1;
 }
-function oe(e) {
+function et(e) {
   for (let t = 0; t < e.length; t += 1) {
-    const n = e.charCodeAt(t);
-    if (n >= 55296 && n <= 56319) {
-      const r = t + 1 < e.length ? e.charCodeAt(t + 1) : 0;
-      if (r < 56320 || r > 57343) throw new TypeError("RFC 8785 JCS forbids unpaired high UTF-16 surrogates");
+    const r = e.charCodeAt(t);
+    if (r >= 55296 && r <= 56319) {
+      const n = t + 1 < e.length ? e.charCodeAt(t + 1) : 0;
+      if (n < 56320 || n > 57343) throw new TypeError("RFC 8785 JCS forbids unpaired high UTF-16 surrogates");
       t += 1;
-    } else if (n >= 56320 && n <= 57343) throw new TypeError("RFC 8785 JCS forbids unpaired low UTF-16 surrogates");
+    } else if (r >= 56320 && r <= 57343) throw new TypeError("RFC 8785 JCS forbids unpaired low UTF-16 surrogates");
   }
 }
-function ee(e, t) {
+function Me(e, t) {
   if (e === null) return "null";
   switch (typeof e) {
     case "boolean":
@@ -20,24 +20,24 @@ function ee(e, t) {
       if (!Number.isFinite(e)) throw new TypeError(`RFC 8785 JCS cannot serialize non-finite number: ${String(e)}`);
       return Object.is(e, -0) ? "0" : JSON.stringify(e);
     case "string":
-      return oe(e), JSON.stringify(e);
+      return et(e), JSON.stringify(e);
     case "object":
       if (t.has(e)) throw new TypeError("RFC 8785 JCS cannot serialize circular structures");
       t.add(e);
       try {
         if (Array.isArray(e)) {
-          const o = [];
-          for (let i = 0; i < e.length; i += 1) {
-            const a = e[i];
-            o.push(a === void 0 || typeof a == "function" || typeof a == "symbol" ? "null" : ee(a, t));
+          const i = [];
+          for (let o = 0; o < e.length; o += 1) {
+            const a = e[o];
+            i.push(a === void 0 || typeof a == "function" || typeof a == "symbol" ? "null" : Me(a, t));
           }
-          return `[${o.join(",")}]`;
+          return `[${i.join(",")}]`;
         }
-        const n = e, r = Object.keys(n).sort(Ae), s = [];
-        for (const o of r) {
-          oe(o);
-          const i = n[o];
-          i === void 0 || typeof i == "function" || typeof i == "symbol" || s.push(`${JSON.stringify(o)}:${ee(i, t)}`);
+        const r = e, n = Object.keys(r).sort(bt), s = [];
+        for (const i of n) {
+          et(i);
+          const o = r[i];
+          o === void 0 || typeof o == "function" || typeof o == "symbol" || s.push(`${JSON.stringify(i)}:${Me(o, t)}`);
         }
         return `{${s.join(",")}}`;
       } finally {
@@ -47,38 +47,66 @@ function ee(e, t) {
       throw new TypeError(`RFC 8785 JCS cannot serialize value of type ${typeof e}`);
   }
 }
-function F(e) {
-  return ee(e, /* @__PURE__ */ new Set());
+function B(e) {
+  return Me(e, /* @__PURE__ */ new Set());
 }
-var ve = new TextEncoder(), _e = new TextDecoder();
-function O(e) {
-  const t = ve.encode(e), n = new ArrayBuffer(t.byteLength), r = new Uint8Array(n);
-  return r.set(t), r;
+var Ct = new TextEncoder(), vt = new TextDecoder(), _t = /* @__PURE__ */ new Set([
+  "d",
+  "p",
+  "q",
+  "dp",
+  "dq",
+  "qi",
+  "k"
+]);
+function ie(e) {
+  const t = [e], r = /* @__PURE__ */ new WeakSet();
+  for (; t.length > 0; ) {
+    const n = t.pop();
+    if (!(typeof n != "object" || n === null) && !r.has(n)) {
+      if (r.add(n), Array.isArray(n)) {
+        for (const s of n) t.push(s);
+        continue;
+      }
+      for (const [s, i] of Object.entries(n)) {
+        if (_t.has(s) && typeof i == "string" && i.length >= 24 || typeof i == "string" && i.includes("PRIVATE KEY-----")) return !0;
+        t.push(i);
+      }
+    }
+  }
+  return !1;
 }
-function W(e) {
+function M(e) {
+  return typeof e == "object" && e !== null && !Array.isArray(e);
+}
+function q(e) {
+  const t = Ct.encode(e), r = new ArrayBuffer(t.byteLength), n = new Uint8Array(r);
+  return n.set(t), n;
+}
+function Y(e) {
   let t = "";
-  for (let n = 0; n < e.byteLength; n += 1) t += String.fromCharCode(e[n] ?? 0);
+  for (let r = 0; r < e.byteLength; r += 1) t += String.fromCharCode(e[r] ?? 0);
   return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
-function K(e) {
+function we(e) {
   let t = "";
-  for (let n = 0; n < e.byteLength; n += 1) t += (e[n] ?? 0).toString(16).padStart(2, "0");
+  for (let r = 0; r < e.byteLength; r += 1) t += (e[r] ?? 0).toString(16).padStart(2, "0");
   return t;
 }
-function L(e) {
+function ae(e) {
   if (!/^[A-Za-z0-9_-]*$/.test(e)) throw new Error("Invalid base64url character");
-  const t = e.replace(/-/g, "+").replace(/_/g, "/"), n = (4 - t.length % 4) % 4, r = t + "=".repeat(n), s = atob(r), o = new ArrayBuffer(s.length), i = new Uint8Array(o);
-  for (let a = 0; a < s.length; a += 1) i[a] = s.charCodeAt(a);
-  return i;
+  const t = e.replace(/-/g, "+").replace(/_/g, "/"), r = (4 - t.length % 4) % 4, n = t + "=".repeat(r), s = atob(n), i = new ArrayBuffer(s.length), o = new Uint8Array(i);
+  for (let a = 0; a < s.length; a += 1) o[a] = s.charCodeAt(a);
+  return o;
 }
-async function x(e) {
-  const t = typeof e == "string" ? O(e) : (() => {
-    const r = new ArrayBuffer(e.byteLength), s = new Uint8Array(r);
+async function J(e) {
+  const t = typeof e == "string" ? q(e) : (() => {
+    const n = new ArrayBuffer(e.byteLength), s = new Uint8Array(n);
     return s.set(e), s;
-  })(), n = await globalThis.crypto.subtle.digest("SHA-256", t);
-  return K(new Uint8Array(n));
+  })(), r = await globalThis.crypto.subtle.digest("SHA-256", t);
+  return we(new Uint8Array(r));
 }
-function De(e) {
+function St(e) {
   if (typeof e != "object" || e === null) throw new Error("Invalid Ed25519 JWK: expected object");
   const t = e;
   if (t.kty !== "OKP" || t.crv !== "Ed25519" || typeof t.x != "string") throw new Error("Invalid Ed25519 public JWK fields");
@@ -92,7 +120,35 @@ function De(e) {
     alg: "EdDSA"
   };
 }
-async function Te(e) {
+async function At(e) {
+  const t = await globalThis.crypto.subtle.generateKey({ name: "Ed25519" }, !0, ["sign", "verify"]), r = await globalThis.crypto.subtle.exportKey("jwk", t.publicKey), n = await globalThis.crypto.subtle.exportKey("jwk", t.privateKey);
+  if (typeof r.x != "string" || typeof n.d != "string") throw new Error("Exported Ed25519 JWK missing required x or d parameter");
+  const s = {
+    kty: "OKP",
+    crv: "Ed25519",
+    x: r.x,
+    kid: e,
+    use: "sig",
+    alg: "EdDSA"
+  };
+  return {
+    publicJwk: s,
+    privateJwk: {
+      ...s,
+      d: n.d
+    }
+  };
+}
+async function Et(e) {
+  return globalThis.crypto.subtle.importKey("jwk", {
+    kty: e.kty,
+    crv: e.crv,
+    x: e.x,
+    d: e.d,
+    ext: !0
+  }, { name: "Ed25519" }, !1, ["sign"]);
+}
+async function $t(e) {
   return globalThis.crypto.subtle.importKey("jwk", {
     kty: e.kty,
     crv: e.crv,
@@ -100,50 +156,70 @@ async function Te(e) {
     ext: !0
   }, { name: "Ed25519" }, !1, ["verify"]);
 }
-function Pe(e) {
+function ut(e) {
   const t = {};
-  for (const [n, r] of Object.entries(e))
-    n !== "signatures" && (t[n] = r);
+  for (const [r, n] of Object.entries(e))
+    r !== "signatures" && (t[r] = n);
   return t;
 }
-function Me(e) {
+async function Tt(e, t, r = "2026-12-20T00:00:00Z") {
+  const n = ut(e), s = B(n), i = {
+    alg: "EdDSA",
+    kid: t.kid,
+    typ: "JWS",
+    canon: "jcs-rfc8785",
+    iat: r
+  }, o = Y(q(B(i))), a = q(`${o}.${Y(q(s))}`), c = await Et(t), u = await globalThis.crypto.subtle.sign({ name: "Ed25519" }, c, a);
+  return {
+    protected: o,
+    signature: Y(new Uint8Array(u))
+  };
+}
+async function pe(e, t, r) {
+  const n = await Tt(e, t, r);
+  return {
+    ...e,
+    signatures: [n]
+  };
+}
+function Pt(e) {
   try {
-    const t = JSON.parse(_e.decode(L(e)));
+    const t = JSON.parse(vt.decode(ae(e)));
     if (typeof t != "object" || t === null) return null;
-    const n = t;
-    return n.alg !== "EdDSA" || n.typ !== "JWS" || n.canon !== "jcs-rfc8785" || typeof n.kid != "string" || typeof n.iat != "string" ? null : {
+    const r = t;
+    return r.alg !== "EdDSA" || r.typ !== "JWS" || r.canon !== "jcs-rfc8785" || typeof r.kid != "string" || typeof r.iat != "string" ? null : {
       alg: "EdDSA",
-      kid: n.kid,
+      kid: r.kid,
       typ: "JWS",
       canon: "jcs-rfc8785",
-      iat: n.iat
+      iat: r.iat
     };
   } catch {
     return null;
   }
 }
-function Ie(e) {
+function Ot(e) {
   const t = e.signatures;
   if (!Array.isArray(t) || t.length === 0) return null;
-  const n = t[0];
-  if (typeof n != "object" || n === null) return null;
-  const r = n;
-  return typeof r.protected != "string" || typeof r.signature != "string" ? null : {
-    protected: r.protected,
-    signature: r.signature
+  const r = t[0];
+  if (typeof r != "object" || r === null) return null;
+  const n = r;
+  return typeof n.protected != "string" || typeof n.signature != "string" ? null : {
+    protected: n.protected,
+    signature: n.signature
   };
 }
-async function te(e, t) {
+async function V(e, t) {
   if (typeof e != "object" || e === null || Array.isArray(e)) return {
     ok: !1,
     reason: "Manifest is not a JSON object"
   };
-  const n = e, r = Ie(n);
-  if (!r) return {
+  const r = e, n = Ot(r);
+  if (!n) return {
     ok: !1,
     reason: "Missing JWS signatures array"
   };
-  const s = Me(r.protected);
+  const s = Pt(n.protected);
   if (!s) return {
     ok: !1,
     reason: "Invalid or unsupported JWS protected header"
@@ -154,38 +230,38 @@ async function te(e, t) {
     alg: s.alg,
     reason: "Invalid JWKS document"
   };
-  const o = t.keys.find((i) => typeof i == "object" && i !== null && i.kid === s.kid);
-  if (!o) return {
+  const i = t.keys.find((o) => typeof o == "object" && o !== null && o.kid === s.kid);
+  if (!i) return {
     ok: !1,
     kid: s.kid,
     alg: s.alg,
     reason: `Unknown key id '${s.kid}' in JWKS`
   };
   try {
-    const i = De(o), a = Pe(n), c = F(a), l = W(O(c)), m = O(`${r.protected}.${l}`), p = L(r.signature), u = await Te(i), h = await globalThis.crypto.subtle.verify({ name: "Ed25519" }, u, p, m), d = await x(c);
+    const o = St(i), a = ut(r), c = B(a), u = Y(q(c)), m = q(`${n.protected}.${u}`), l = ae(n.signature), p = await $t(o), h = await globalThis.crypto.subtle.verify({ name: "Ed25519" }, p, l, m), g = await J(c);
     return h ? {
       ok: !0,
       kid: s.kid,
       alg: s.alg,
-      payloadSha256: d
+      payloadSha256: g
     } : {
       ok: !1,
       kid: s.kid,
       alg: s.alg,
-      payloadSha256: d,
+      payloadSha256: g,
       reason: "Ed25519 signature verification failed"
     };
-  } catch (i) {
+  } catch (o) {
     return {
       ok: !1,
       kid: s.kid,
       alg: s.alg,
-      reason: i instanceof Error ? i.message : "Unexpected signature verification error"
+      reason: o instanceof Error ? o.message : "Unexpected signature verification error"
     };
   }
 }
-var Ee = "1.0.0";
-var Ne = "2026-12-20T00:00:00Z", Oe = [
+var xt = "1.0.0";
+var Dt = "2026-12-20T00:00:00Z", Mt = [
   {
     id: "prod_edge_node_x4",
     sku: "AFS-EN-X400",
@@ -462,46 +538,46 @@ var Ne = "2026-12-20T00:00:00Z", Oe = [
     },
     artworkVariant: "acoustic-panel"
   }
-], xe = {
-  schemaVersion: Ee,
+], jt = {
+  schemaVersion: xt,
   currency: "USD",
-  updatedAt: Ne,
-  products: Oe
+  updatedAt: Dt,
+  products: Mt
 };
-function Fe(e) {
+function Nt(e) {
   return /^prod_[a-z0-9_]+$/.test(e);
 }
-function $e(e) {
+function It(e) {
   return /^AFS-[A-Z]{2}-[A-Z0-9]{4}$/.test(e);
 }
-function Re(e) {
+function Rt(e) {
   if (!/^ord_[a-zA-Z0-9_-]+$/.test(e)) throw new Error(`Invalid OrderId: '${e}'`);
   return e;
 }
-function je(e) {
+function Ft(e) {
   if (!/^mnd_[a-zA-Z0-9_-]+$/.test(e)) throw new Error(`Invalid MandateId: '${e}'`);
   return e;
 }
-function Ue(e) {
+function Ut(e) {
   if (!/^[a-f0-9]{64}$/.test(e)) throw new Error(`Invalid QuoteHash: '${e}'`);
   return e;
 }
-function Le(e) {
+function qt(e) {
   if (e.trim().length === 0) throw new Error("TraceId cannot be empty");
   return e;
 }
-function D(e) {
-  const t = e < 0 ? "-" : "", n = Math.abs(Math.round(e)), r = Math.floor(n / 100), s = n % 100;
-  return `${t}$${r.toLocaleString("en-US")}.${s.toString().padStart(2, "0")}`;
+function R(e) {
+  const t = e < 0 ? "-" : "", r = Math.abs(Math.round(e)), n = Math.floor(r / 100), s = r % 100;
+  return `${t}$${n.toLocaleString("en-US")}.${s.toString().padStart(2, "0")}`;
 }
-var He = /* @__PURE__ */ new Set([
+var Ht = /* @__PURE__ */ new Set([
   "compute",
   "audio",
   "input",
   "security",
   "power",
   "accessories"
-]), Ve = /* @__PURE__ */ new Set([
+]), Lt = /* @__PURE__ */ new Set([
   "compute-cube",
   "pocket-node",
   "beam-mic",
@@ -515,27 +591,27 @@ var He = /* @__PURE__ */ new Set([
   "cable-loom",
   "acoustic-panel"
 ]);
-function Be(e) {
-  if (!He.has(e)) throw new Error(`Unknown product category '${e}'`);
+function Bt(e) {
+  if (!Ht.has(e)) throw new Error(`Unknown product category '${e}'`);
   return e;
 }
-function Ge(e) {
-  if (!Ve.has(e)) throw new Error(`Unknown artwork variant '${e}'`);
+function Kt(e) {
+  if (!Lt.has(e)) throw new Error(`Unknown artwork variant '${e}'`);
   return e;
 }
-function We() {
-  return xe.products.map((e) => {
-    if (!Fe(e.id)) throw new Error(`Invalid catalog product id '${e.id}'`);
-    if (!$e(e.sku)) throw new Error(`Invalid catalog sku '${e.sku}'`);
+function Vt() {
+  return jt.products.map((e) => {
+    if (!Nt(e.id)) throw new Error(`Invalid catalog product id '${e.id}'`);
+    if (!It(e.sku)) throw new Error(`Invalid catalog sku '${e.sku}'`);
     if (!Number.isInteger(e.priceCents) || !Number.isInteger(e.minFloorCents) || e.minFloorCents <= 0 || e.minFloorCents > e.priceCents) throw new Error(`Invalid integer-cent pricing on '${e.id}'`);
     if (!Number.isInteger(e.stock) || e.stock < 0) throw new Error(`Invalid stock count on '${e.id}'`);
     const t = {};
-    for (const [n, r] of Object.entries(e.specs)) typeof r == "string" && (t[n] = r);
+    for (const [r, n] of Object.entries(e.specs)) typeof n == "string" && (t[r] = n);
     return {
       id: e.id,
       sku: e.sku,
       name: e.name,
-      category: Be(e.category),
+      category: Bt(e.category),
       tagline: e.tagline,
       description: e.description,
       priceCents: e.priceCents,
@@ -544,24 +620,24 @@ function We() {
       weightGrams: e.weightGrams,
       bundleTags: e.bundleTags,
       specs: t,
-      artworkVariant: Ge(e.artworkVariant)
+      artworkVariant: Kt(e.artworkVariant)
     };
   });
 }
-var se = We();
-function J(e) {
-  const { minFloorCents: t, ...n } = e;
-  return n;
+var Re = Vt();
+function ke(e) {
+  const { minFloorCents: t, ...r } = e;
+  return r;
 }
-var gt = se.map(J);
-function z(e) {
-  return se.find((t) => t.id === e);
+var Pr = Re.map(ke);
+function be(e) {
+  return Re.find((t) => t.id === e);
 }
-function G(e = {}) {
-  const t = e.query?.trim().toLowerCase() ?? "", n = t.length > 0 ? t.split(/\s+/) : [], r = [...se.filter((s) => {
+function he(e = {}) {
+  const t = e.query?.trim().toLowerCase() ?? "", r = t.length > 0 ? t.split(/\s+/) : [], n = [...Re.filter((s) => {
     if (e.category && e.category !== "all" && s.category !== e.category || e.maxPriceCents !== void 0 && s.priceCents > e.maxPriceCents || e.bundleTag && !s.bundleTags.includes(e.bundleTag)) return !1;
-    if (n.length > 0) {
-      const o = [
+    if (r.length > 0) {
+      const i = [
         s.name,
         s.sku,
         s.tagline,
@@ -571,31 +647,31 @@ function G(e = {}) {
         ...Object.keys(s.specs),
         ...Object.values(s.specs)
       ].join(" ").toLowerCase();
-      if (!n.every((i) => o.includes(i))) return !1;
+      if (!r.every((o) => i.includes(o))) return !1;
     }
     return !0;
   })];
   switch (e.sort ?? "featured") {
     case "price_asc":
-      r.sort((s, o) => s.priceCents - o.priceCents);
+      n.sort((s, i) => s.priceCents - i.priceCents);
       break;
     case "price_desc":
-      r.sort((s, o) => o.priceCents - s.priceCents);
+      n.sort((s, i) => i.priceCents - s.priceCents);
       break;
     case "name":
-      r.sort((s, o) => s.name.localeCompare(o.name));
+      n.sort((s, i) => s.name.localeCompare(i.name));
   }
-  return r.map(J);
+  return n.map(ke);
 }
-function ae(e) {
-  const t = [...new Set(e)].slice(0, 4), n = [];
-  for (const r of t) {
-    const s = z(r);
-    s && n.push(J(s));
+function tt(e) {
+  const t = [...new Set(e)].slice(0, 4), r = [];
+  for (const n of t) {
+    const s = be(n);
+    s && r.push(ke(s));
   }
-  return n;
+  return r;
 }
-var _ = {
+var I = {
   id: "standard_store",
   label: "Standard Ground Shipping",
   provider: "AgentifyStore Direct",
@@ -604,116 +680,116 @@ var _ = {
   carbonGrams: 340,
   source: "default_store"
 };
-function qe(e, t, n = 1) {
-  const r = z(t);
-  if (!r) return {
+function Wt(e, t, r = 1) {
+  const n = be(t);
+  if (!n) return {
     items: e,
     clamped: !1,
     error: `Unknown product '${t}'`
   };
-  if (!Number.isInteger(n) || n <= 0) return {
+  if (!Number.isInteger(r) || r <= 0) return {
     items: e,
     clamped: !1,
     error: "Quantity must be a positive integer"
   };
-  const s = e.find((c) => c.productId === r.id), o = (s?.quantity ?? 0) + n, i = Math.min(o, r.stock), a = i !== o;
-  return i === 0 ? {
+  const s = e.find((c) => c.productId === n.id), i = (s?.quantity ?? 0) + r, o = Math.min(i, n.stock), a = o !== i;
+  return o === 0 ? {
     items: e,
     clamped: !0,
-    error: `${r.name} is currently out of stock`
+    error: `${n.name} is currently out of stock`
   } : s ? {
-    items: e.map((c) => c.productId === r.id ? {
+    items: e.map((c) => c.productId === n.id ? {
       productId: c.productId,
-      quantity: i
+      quantity: o
     } : c),
     clamped: a
   } : {
     items: [...e, {
-      productId: r.id,
-      quantity: i
+      productId: n.id,
+      quantity: o
     }],
     clamped: a
   };
 }
-function Ke(e, t, n) {
-  const r = z(t);
-  if (!r) return {
+function Jt(e, t, r) {
+  const n = be(t);
+  if (!n) return {
     items: e,
     clamped: !1,
     error: `Unknown product '${t}'`
   };
-  if (!Number.isInteger(n)) return {
+  if (!Number.isInteger(r)) return {
     items: e,
     clamped: !1,
     error: "Quantity must be an integer"
   };
-  if (n <= 0) return {
-    items: fe(e, t),
+  if (r <= 0) return {
+    items: pt(e, t),
     clamped: !1
   };
-  const s = Math.min(n, r.stock);
-  return e.some((o) => o.productId === t) ? {
-    items: e.map((o) => o.productId === t ? {
+  const s = Math.min(r, n.stock);
+  return e.some((i) => i.productId === t) ? {
+    items: e.map((i) => i.productId === t ? {
       productId: t,
       quantity: s
-    } : o),
-    clamped: s !== n
+    } : i),
+    clamped: s !== r
   } : {
     items: [...e, {
       productId: t,
       quantity: s
     }],
-    clamped: s !== n
+    clamped: s !== r
   };
 }
-function fe(e, t) {
-  return e.filter((n) => n.productId !== t);
+function pt(e, t) {
+  return e.filter((r) => r.productId !== t);
 }
-function Je() {
+function Gt() {
   return [];
 }
-function ze(e) {
-  return [...e].filter((t) => t.quantity > 0).sort((t, n) => t.productId.localeCompare(n.productId)).map((t) => `${t.productId}:${t.quantity}`).join("|") || "empty";
+function zt(e) {
+  return [...e].filter((t) => t.quantity > 0).sort((t, r) => t.productId.localeCompare(r.productId)).map((t) => `${t.productId}:${t.quantity}`).join("|") || "empty";
 }
-function I(e, t = 0, n = _) {
-  const r = [], s = /* @__PURE__ */ new Set();
-  let o = 0, i = 0, a = 0, c = 0;
-  for (const S of e) {
-    if (S.quantity <= 0) continue;
-    const b = z(S.productId);
-    if (!b) continue;
-    const A = Math.min(S.quantity, b.stock);
-    if (A <= 0) continue;
-    const v = b.priceCents * A, M = b.minFloorCents * A, N = b.weightGrams * A;
-    s.add(b.category), o += A, i += v, a += M, c += N, r.push({
-      product: J(b),
-      quantity: A,
-      unitPriceCents: b.priceCents,
-      lineSubtotalCents: v,
-      lineFloorCents: M,
-      lineWeightGrams: N
+function L(e, t = 0, r = I) {
+  const n = [], s = /* @__PURE__ */ new Set();
+  let i = 0, o = 0, a = 0, c = 0;
+  for (const C of e) {
+    if (C.quantity <= 0) continue;
+    const v = be(C.productId);
+    if (!v) continue;
+    const E = Math.min(C.quantity, v.stock);
+    if (E <= 0) continue;
+    const T = v.priceCents * E, k = v.minFloorCents * E, $ = v.weightGrams * E;
+    s.add(v.category), i += E, o += T, a += k, c += $, n.push({
+      product: ke(v),
+      quantity: E,
+      unitPriceCents: v.priceCents,
+      lineSubtotalCents: T,
+      lineFloorCents: k,
+      lineWeightGrams: $
     });
   }
-  const l = Math.max(0, i - a), m = o >= 3 || s.size >= 2 ? Math.floor(i * 500 / 1e4) : 0, p = Math.min(m, l), u = Number.isFinite(t) ? Math.max(0, Math.round(t)) : 0, h = Math.max(0, l - p), d = Math.min(u, h), g = p + d, C = Math.max(0, i - g), y = C > 0 ? Math.round(C * 825 / 1e4) : 0, w = o === 0 ? 0 : Math.max(0, Math.round(n.priceCents)), f = C + y + w;
+  const u = Math.max(0, o - a), m = i >= 3 || s.size >= 2 ? Math.floor(o * 500 / 1e4) : 0, l = Math.min(m, u), p = Number.isFinite(t) ? Math.max(0, Math.round(t)) : 0, h = Math.max(0, u - l), g = Math.min(p, h), d = l + g, y = Math.max(0, o - d), f = y > 0 ? Math.round(y * 825 / 1e4) : 0, b = i === 0 ? 0 : Math.max(0, Math.round(r.priceCents)), w = y + f + b;
   return {
-    items: r,
-    itemCount: o,
+    items: n,
+    itemCount: i,
     uniqueCategories: s.size,
-    subtotalCents: i,
+    subtotalCents: o,
     floorTotalCents: a,
-    bundleDiscountCents: p,
-    negotiatedDiscountCents: d,
-    totalDiscountCents: g,
-    taxableCents: C,
-    taxCents: y,
-    shippingCents: w,
-    totalCents: f,
+    bundleDiscountCents: l,
+    negotiatedDiscountCents: g,
+    totalDiscountCents: d,
+    taxableCents: y,
+    taxCents: f,
+    shippingCents: b,
+    totalCents: w,
     totalWeightGrams: c,
-    cartFingerprint: ze(e)
+    cartFingerprint: zt(e)
   };
 }
-var ce = new TextDecoder(), me = 6e5, de = 5e3;
-async function Qe() {
+var rt = new TextDecoder(), ht = 6e5, nt = 5e3;
+async function Qt() {
   const e = await globalThis.crypto.subtle.generateKey({
     name: "ECDSA",
     namedCurve: "P-256"
@@ -729,11 +805,11 @@ async function Qe() {
     }
   };
 }
-function le(e) {
+function st(e) {
   const t = new Uint8Array(e);
-  return globalThis.crypto.getRandomValues(t), K(t);
+  return globalThis.crypto.getRandomValues(t), we(t);
 }
-function Xe(e) {
+function Yt(e) {
   return {
     version: e.version,
     currency: e.currency,
@@ -751,61 +827,61 @@ function Xe(e) {
     expiresAt: e.expiresAt
   };
 }
-function X(e, t) {
+function Pe(e, t) {
   if (typeof e != "object" || e === null) return !1;
-  const n = e;
-  return n.kty === "EC" && n.crv === "P-256" && n.x === t.x && n.y === t.y;
+  const r = e;
+  return r.kty === "EC" && r.crv === "P-256" && r.x === t.x && r.y === t.y;
 }
-async function Ye(e, t = 0, n = _, r = Date.now()) {
-  const s = I(e, t, n);
+async function Xt(e, t = 0, r = I, n = Date.now()) {
+  const s = L(e, t, r);
   if (s.itemCount === 0) throw new Error("Cannot build checkout quote for an empty cart");
-  const o = s.items.map((l) => ({
-    productId: l.product.id,
-    sku: l.product.sku,
-    name: l.product.name,
-    quantity: l.quantity,
-    unitPriceCents: l.unitPriceCents,
-    lineSubtotalCents: l.lineSubtotalCents
-  })), i = {
+  const i = s.items.map((u) => ({
+    productId: u.product.id,
+    sku: u.product.sku,
+    name: u.product.name,
+    quantity: u.quantity,
+    unitPriceCents: u.unitPriceCents,
+    lineSubtotalCents: u.lineSubtotalCents
+  })), o = {
     version: "ap2-quote-v1",
     currency: "USD",
-    lines: o,
+    lines: i,
     subtotalCents: s.subtotalCents,
     bundleDiscountCents: s.bundleDiscountCents,
     negotiatedDiscountCents: s.negotiatedDiscountCents,
-    shippingOptionId: n.id,
-    shippingLabel: n.label,
+    shippingOptionId: r.id,
+    shippingLabel: r.label,
     shippingCents: s.shippingCents,
     taxCents: s.taxCents,
     totalCents: s.totalCents,
     cartFingerprint: s.cartFingerprint,
-    issuedAt: new Date(r).toISOString(),
-    expiresAt: new Date(r + me).toISOString()
-  }, a = Ue(await x(F(i))), c = await x(F(o));
+    issuedAt: new Date(n).toISOString(),
+    expiresAt: new Date(n + ht).toISOString()
+  }, a = Ut(await J(B(o))), c = await J(B(i));
   return {
-    ...i,
+    ...o,
     quoteHash: a,
     lineItemsHash: c
   };
 }
-async function ue(e, t, n) {
-  const r = W(O(F({
+async function it(e, t, r) {
+  const n = Y(q(B({
     alg: "ES256",
-    typ: n
-  }))), s = W(O(F(e))), o = O(`${r}.${s}`), i = await globalThis.crypto.subtle.sign({
+    typ: r
+  }))), s = Y(q(B(e))), i = q(`${n}.${s}`), o = await globalThis.crypto.subtle.sign({
     name: "ECDSA",
     hash: { name: "SHA-256" }
-  }, t, o);
-  return `${r}.${s}.${W(new Uint8Array(i))}`;
+  }, t, i);
+  return `${n}.${s}.${Y(new Uint8Array(o))}`;
 }
-async function pe(e, t, n) {
+async function ot(e, t, r) {
   if (typeof e != "string" || typeof t != "object" || t === null) return {
     ok: !1,
     code: "INVALID_FORMAT",
-    message: `Malformed ${n} token or public key`
+    message: `Malformed ${r} token or public key`
   };
-  const r = t;
-  if (r.kty !== "EC" || r.crv !== "P-256" || typeof r.x != "string" || typeof r.y != "string") return {
+  const n = t;
+  if (n.kty !== "EC" || n.crv !== "P-256" || typeof n.x != "string" || typeof n.y != "string") return {
     ok: !1,
     code: "INVALID_FORMAT",
     message: "Invalid ECDSA P-256 buyerPublicJwk"
@@ -814,32 +890,32 @@ async function pe(e, t, n) {
   if (s.length !== 3) return {
     ok: !1,
     code: "INVALID_FORMAT",
-    message: `Malformed ${n} token`
+    message: `Malformed ${r} token`
   };
-  const [o, i, a] = s;
-  if (!o || !i || !a) return {
+  const [i, o, a] = s;
+  if (!i || !o || !a) return {
     ok: !1,
     code: "INVALID_FORMAT",
-    message: `Empty segment in ${n} token`
+    message: `Empty segment in ${r} token`
   };
   try {
-    const c = JSON.parse(ce.decode(L(o)));
+    const c = JSON.parse(rt.decode(ae(i)));
     if (typeof c != "object" || c === null) return {
       ok: !1,
       code: "INVALID_FORMAT",
       message: "Invalid AP2 JWT header object"
     };
-    const l = c;
-    if (l.alg !== "ES256" || l.typ !== n) return {
+    const u = c;
+    if (u.alg !== "ES256" || u.typ !== r) return {
       ok: !1,
       code: "INVALID_FORMAT",
-      message: `Unexpected AP2 JWT header for ${n}`
+      message: `Unexpected AP2 JWT header for ${r}`
     };
     const m = await globalThis.crypto.subtle.importKey("jwk", {
       kty: "EC",
       crv: "P-256",
-      x: r.x,
-      y: r.y,
+      x: n.x,
+      y: n.y,
       ext: !0
     }, {
       name: "ECDSA",
@@ -848,19 +924,19 @@ async function pe(e, t, n) {
     if (!await globalThis.crypto.subtle.verify({
       name: "ECDSA",
       hash: { name: "SHA-256" }
-    }, m, L(a), O(`${o}.${i}`))) return {
+    }, m, ae(a), q(`${i}.${o}`))) return {
       ok: !1,
       code: "SIGNATURE_INVALID",
-      message: `ECDSA P-256 signature failed for ${n}`
+      message: `ECDSA P-256 signature failed for ${r}`
     };
-    const p = JSON.parse(ce.decode(L(i)));
-    return typeof p != "object" || p === null || Array.isArray(p) ? {
+    const l = JSON.parse(rt.decode(ae(o)));
+    return typeof l != "object" || l === null || Array.isArray(l) ? {
       ok: !1,
       code: "INVALID_FORMAT",
       message: "AP2 payload must be a JSON object"
     } : {
       ok: !0,
-      payload: p
+      payload: l
     };
   } catch (c) {
     return {
@@ -870,69 +946,69 @@ async function pe(e, t, n) {
     };
   }
 }
-async function ft(e, t, n, r = Date.now(), s = me) {
-  const o = n ?? await Qe(), i = je(`mnd_${le(8)}`), a = le(16), c = new Date(r).toISOString(), l = new Date(r + s).toISOString(), m = await ue({
-    jti: i,
+async function Or(e, t, r, n = Date.now(), s = ht) {
+  const i = r ?? await Qt(), o = Ft(`mnd_${st(8)}`), a = st(16), c = new Date(n).toISOString(), u = new Date(n + s).toISOString(), m = await it({
+    jti: o,
     quoteHash: e.quoteHash,
     lineItemsHash: e.lineItemsHash,
     totalCents: e.totalCents,
     currency: e.currency,
     nonce: a,
     iat: c,
-    exp: l,
-    cnf: { jwk: o.publicJwk },
+    exp: u,
+    cnf: { jwk: i.publicJwk },
     human_presence: !0
-  }, o.privateKey, "ap2+checkout+sd-jwt"), p = await x(m);
+  }, i.privateKey, "ap2+checkout+sd-jwt"), l = await J(m);
   return {
-    mandateId: i,
+    mandateId: o,
     checkoutMandateSdJwt: m,
-    paymentMandateSdJwt: await ue({
-      jti: `${i}_pay`,
-      checkoutMandateHash: p,
+    paymentMandateSdJwt: await it({
+      jti: `${o}_pay`,
+      checkoutMandateHash: l,
       quoteHash: e.quoteHash,
       maxAmountCents: e.totalCents,
       currency: e.currency,
       paymentRail: t,
       nonce: a,
       iat: c,
-      exp: l,
-      cnf: { jwk: o.publicJwk }
-    }, o.privateKey, "ap2+payment+sd-jwt"),
-    buyerPublicJwk: o.publicJwk,
+      exp: u,
+      cnf: { jwk: i.publicJwk }
+    }, i.privateKey, "ap2+payment+sd-jwt"),
+    buyerPublicJwk: i.publicJwk,
     paymentMethodLabel: t,
     nonce: a,
     issuedAt: c,
-    expiresAt: l
+    expiresAt: u
   };
 }
-async function Ze(e, t, n, r = Date.now(), s) {
+async function Zt(e, t, r, n = Date.now(), s) {
   if (!t) return {
     ok: !1,
     code: "MISSING_MANDATE",
     message: "Checkout requires human-signed AP2 Checkout and Payment Mandates."
   };
-  if (s && !X(t.buyerPublicJwk, s)) return {
+  if (s && !Pe(t.buyerPublicJwk, s)) return {
     ok: !1,
     code: "SIGNATURE_INVALID",
     message: "AP2 mandate key does not match the trusted buyer session key."
   };
-  const o = await pe(t.checkoutMandateSdJwt, t.buyerPublicJwk, "ap2+checkout+sd-jwt");
-  if (!o.ok) return o;
-  const i = await pe(t.paymentMandateSdJwt, t.buyerPublicJwk, "ap2+payment+sd-jwt");
+  const i = await ot(t.checkoutMandateSdJwt, t.buyerPublicJwk, "ap2+checkout+sd-jwt");
   if (!i.ok) return i;
-  const a = o.payload, c = i.payload, l = a.nonce;
-  if (typeof l != "string" || l.length < 8 || c.nonce !== l || t.nonce !== l) return {
+  const o = await ot(t.paymentMandateSdJwt, t.buyerPublicJwk, "ap2+payment+sd-jwt");
+  if (!o.ok) return o;
+  const a = i.payload, c = o.payload, u = a.nonce;
+  if (typeof u != "string" || u.length < 8 || c.nonce !== u || t.nonce !== u) return {
     ok: !1,
     code: "INVALID_FORMAT",
     message: "AP2 mandate nonce mismatch"
   };
-  if (n.has(l)) return {
+  if (r.has(u)) return {
     ok: !1,
     code: "REPLAYED_NONCE",
     message: "AP2 mandate nonce has already been consumed"
   };
-  const m = a.cnf, p = c.cnf;
-  if (!X(m?.jwk, t.buyerPublicJwk) || !X(p?.jwk, t.buyerPublicJwk)) return {
+  const m = a.cnf, l = c.cnf;
+  if (!Pe(m?.jwk, t.buyerPublicJwk) || !Pe(l?.jwk, t.buyerPublicJwk)) return {
     ok: !1,
     code: "SIGNATURE_INVALID",
     message: "AP2 cnf.jwk does not match buyerPublicJwk"
@@ -947,77 +1023,1007 @@ async function Ze(e, t, n, r = Date.now(), s) {
     code: "INVALID_FORMAT",
     message: "AP2 mandate identifier or payment rail mismatch"
   };
-  const u = typeof a.iat == "string" ? Date.parse(a.iat) : NaN, h = typeof c.iat == "string" ? Date.parse(c.iat) : NaN, d = typeof a.exp == "string" ? Date.parse(a.exp) : NaN, g = typeof c.exp == "string" ? Date.parse(c.exp) : NaN, C = typeof e.expiresAt == "string" ? Date.parse(e.expiresAt) : NaN;
-  if (!Number.isFinite(u) || !Number.isFinite(h) || !Number.isFinite(d) || !Number.isFinite(g) || !Number.isFinite(C)) return {
+  const p = typeof a.iat == "string" ? Date.parse(a.iat) : NaN, h = typeof c.iat == "string" ? Date.parse(c.iat) : NaN, g = typeof a.exp == "string" ? Date.parse(a.exp) : NaN, d = typeof c.exp == "string" ? Date.parse(c.exp) : NaN, y = typeof e.expiresAt == "string" ? Date.parse(e.expiresAt) : NaN;
+  if (!Number.isFinite(p) || !Number.isFinite(h) || !Number.isFinite(g) || !Number.isFinite(d) || !Number.isFinite(y)) return {
     ok: !1,
     code: "INVALID_FORMAT",
     message: "AP2 mandate or quote contains an invalid timestamp"
   };
-  if (u > r + de || h > r + de || u > d || h > g) return {
+  if (p > n + nt || h > n + nt || p > g || h > d) return {
     ok: !1,
     code: "INVALID_FORMAT",
     message: "AP2 mandate issuedAt timestamp is invalid"
   };
-  if (r > d || r > g || r > C) return {
+  if (n > g || n > d || n > y) return {
     ok: !1,
     code: "EXPIRED",
     message: "AP2 mandate or checkout quote has expired"
   };
-  const y = await x(F(Xe(e))), w = await x(F(e.lines));
-  if (y !== e.quoteHash || a.quoteHash !== y || c.quoteHash !== y || a.lineItemsHash !== w) return {
+  const f = await J(B(Yt(e))), b = await J(B(e.lines));
+  if (f !== e.quoteHash || a.quoteHash !== f || c.quoteHash !== f || a.lineItemsHash !== b) return {
     ok: !1,
     code: "QUOTE_HASH_MISMATCH",
     message: "Cart or quote payload changed after the buyer signed the AP2 mandate."
   };
-  const f = await x(t.checkoutMandateSdJwt);
-  if (c.checkoutMandateHash !== f) return {
+  const w = await J(t.checkoutMandateSdJwt);
+  if (c.checkoutMandateHash !== w) return {
     ok: !1,
     code: "SIGNATURE_INVALID",
     message: "Payment mandate is not cryptographically bound to the checkout mandate."
   };
-  const S = c.maxAmountCents, b = a.totalCents;
-  return !Number.isInteger(e.totalCents) || e.totalCents <= 0 || !Number.isInteger(S) || !Number.isInteger(b) || b !== e.totalCents || S < e.totalCents || a.currency !== e.currency || c.currency !== e.currency ? {
+  const C = c.maxAmountCents, v = a.totalCents;
+  return !Number.isInteger(e.totalCents) || e.totalCents <= 0 || !Number.isInteger(C) || !Number.isInteger(v) || v !== e.totalCents || C < e.totalCents || a.currency !== e.currency || c.currency !== e.currency ? {
     ok: !1,
     code: "AMOUNT_EXCEEDED",
     message: "Authorized AP2 payment mandate amount does not cover the checkout quote total."
   } : {
     ok: !0,
     mandateId: t.mandateId,
-    nonce: l,
+    nonce: u,
     quoteHash: e.quoteHash,
-    verifiedAt: new Date(r).toISOString()
+    verifiedAt: new Date(n).toISOString()
   };
 }
-var Y = /* @__PURE__ */ new Set();
-function et() {
-  const e = /* @__PURE__ */ new Uint8Array(6);
-  return globalThis.crypto.getRandomValues(e), `ord_${K(e)}`;
+var fe = 1048576;
+function ft(e) {
+  return e.toLowerCase().replace(/^\[|\]$/g, "");
 }
-async function tt(e, t, n, r = Date.now(), s) {
+function gt(e) {
+  const t = ft(e);
+  return t === "localhost" || t === "127.0.0.1" || t === "::1";
+}
+function er(e) {
+  const t = ft(e);
+  if (t === "metadata.google.internal" || gt(t) || /^127\./.test(t) || /^10\./.test(t) || /^192\.168\./.test(t) || /^169\.254\./.test(t) || /^0\./.test(t)) return !0;
+  const r = /^172\.(\d{1,3})\./.exec(t);
+  return !!(r && Number(r[1]) >= 16 && Number(r[1]) <= 31);
+}
+function tr(e, t) {
+  const r = e.trim().replace(/\/+$/g, "");
+  if (r === "") return "";
+  if (r.includes("\\") || r.startsWith("//")) throw new Error("Audit origin must be a valid HTTPS URL (or localhost HTTP when enabled)");
+  const n = new URL(r);
+  if (n.username || n.password) throw new Error("Audit origin must not contain credentials");
+  const s = gt(n.hostname);
+  if (n.protocol === "http:") {
+    if (!t || !s) throw new Error(`Disallowed audit origin protocol '${n.protocol}'; HTTPS is required`);
+  } else {
+    if (n.protocol !== "https:") throw new Error(`Disallowed audit origin protocol '${n.protocol}'; HTTPS is required`);
+    if (er(n.hostname) && !(t && s)) throw new Error(`Private or metadata host '${n.hostname}' is blocked`);
+  }
+  return n.origin + n.pathname.replace(/\/+$/g, "");
+}
+function rr(e, t) {
+  if (t.includes("\\") || t.startsWith("//")) throw new Error("Manifest resource path must not contain backslashes or protocol-relative prefix");
+  if (!e) {
+    if (/^\/(?!\/)/.test(t)) return t;
+    throw new Error("Cross-origin manifest resource rejected on same-origin audit");
+  }
+  const r = new URL(e + "/"), n = /^\/(?!\/)/.test(t) ? new URL(`${e}${t}`) : new URL(t, r);
+  if (n.origin !== r.origin) throw new Error(`Manifest resource origin '${n.origin}' must match '${r.origin}'`);
+  if (n.username || n.password) throw new Error("Manifest resource URL must not contain credentials");
+  return n.toString();
+}
+async function N(e, t) {
+  try {
+    const r = await t(e, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(8e3)
+    });
+    if (r.status >= 300 && r.status < 400) return {
+      ok: !1,
+      detail: `Unexpected HTTP redirect (${r.status}) for ${e}`
+    };
+    if (!r.ok) return {
+      ok: !1,
+      detail: `HTTP ${r.status} fetching ${e}`
+    };
+    const n = Number(r.headers.get("content-length") ?? "0");
+    if (Number.isFinite(n) && n > fe) return {
+      ok: !1,
+      detail: `Response exceeds ${fe} byte limit`
+    };
+    const s = await r.text();
+    return s.length > fe ? {
+      ok: !1,
+      detail: `Response exceeds ${fe} byte limit`
+    } : {
+      ok: !0,
+      status: r.status,
+      text: s,
+      headers: r.headers
+    };
+  } catch (r) {
+    return {
+      ok: !1,
+      detail: r instanceof Error ? r.message : "Network error"
+    };
+  }
+}
+function H(e) {
+  try {
+    const t = JSON.parse(e);
+    return M(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+function ge(e) {
+  return Array.isArray(e) && e.length > 0 && e.every((t) => typeof t == "string" && t.trim().length > 0);
+}
+async function xr(e, t = globalThis.fetch.bind(globalThis), r = {}) {
+  const n = typeof window < "u" && window.location?.protocol !== "https:", s = tr(e, r.allowLocalhost ?? n), i = (_) => s ? `${s}${_}` : _, o = [], [a, c, u, m, l, p, h, g, d, y] = await Promise.all([
+    N(i("/agent-manifest.json"), t),
+    N(i("/.well-known/agent-manifest.json"), t),
+    N(i("/.well-known/jwks.json"), t),
+    N(i("/links.json"), t),
+    N(i("/runtime.js"), t),
+    N(i("/.well-known/agent-card.json"), t),
+    N(i("/.well-known/ucp"), t),
+    N(i("/.well-known/ai-catalog.json"), t),
+    N(i("/.well-known/ard.json"), t),
+    N(i("/.well-known/agentfacts.json"), t)
+  ]), f = a.ok ? H(a.text) : null, b = !!(f && (f.awp_version === "0.3" || f.schema_version === "0.3") && typeof f.front_agent == "string" && f.front_agent.length > 0 && !ie(f));
+  o.push({
+    id: "oaw-manifest",
+    stageOneRequired: !0,
+    label: "OAW 0.3 /agent-manifest.json",
+    status: b ? "pass" : "fail",
+    detail: b ? `Profile 0.3 valid; front_agent=${String(f?.front_agent)}` : a.ok ? ie(f) ? "Private key material detected in /agent-manifest.json" : 'Missing awp_version/schema_version "0.3" or front_agent' : a.detail
+  });
+  const w = !!(a.ok && c.ok && a.text === c.text);
+  o.push({
+    id: "well-known-parity",
+    stageOneRequired: !1,
+    label: "Root & .well-known manifest parity",
+    status: w ? "pass" : "fail",
+    detail: w ? "Byte-identical root and /.well-known/agent-manifest.json" : c.ok ? "Root and /.well-known/agent-manifest.json differ" : c.detail
+  });
+  const C = u.ok ? H(u.text) : null, v = !!(C && Array.isArray(C.keys)), E = C ? ie(C) : !1, T = C && v && !E ? { keys: C.keys } : null, k = async (_) => _ ? ie(_) ? {
+    ok: !1,
+    reason: "Private key scalar detected in artifact"
+  } : T ? V(_, T) : {
+    ok: !1,
+    reason: E ? "Private scalar detected in JWKS" : u.ok ? "Invalid JWKS" : u.detail
+  } : {
+    ok: !1,
+    reason: "Missing or invalid JSON document"
+  }, $ = await k(f);
+  o.push({
+    id: "ed25519-provenance",
+    stageOneRequired: !1,
+    label: "Ed25519 JWS provenance & clean JWKS",
+    status: $.ok ? "pass" : "fail",
+    detail: $.ok ? `Verified ${$.alg ?? "EdDSA"} (kid: ${$.kid ?? "unknown"}); zero private keys` : $.reason ?? "Signature verification failed"
+  });
+  const x = m.ok ? H(m.text) : null, K = await k(x), le = !!(x && K.ok && x.default_consent_required === !0 && x.sly_data_stripping === !0 && Array.isArray(x.peers));
+  o.push({
+    id: "peer-links-policy",
+    stageOneRequired: !1,
+    label: "Signed /links.json with consent & sly_data policy",
+    status: le ? "pass" : "fail",
+    detail: le ? `${(x?.peers).length} peer(s); consent & sly_data stripping enabled` : m.ok ? K.reason ?? "Missing default_consent_required or sly_data_stripping" : m.detail
+  });
+  const te = l.ok ? l.text : "", Ce = l.ok ? /^\s*(?:import|export)\s*(?:[^'"]*from\s*)?['"][^./]/m.test(te) : !0, G = l.ok && te.length > 0 && !Ce;
+  o.push({
+    id: "browser-runtime",
+    stageOneRequired: !0,
+    label: "Standalone ESM /runtime.js",
+    status: G ? "pass" : "fail",
+    detail: G ? `${te.length.toLocaleString("en-US")} bytes; zero bare static imports` : l.ok ? "Runtime bundle contains bare static import" : l.detail
+  });
+  const de = typeof f?.network_definition == "string" ? f.network_definition : "";
+  let re = !1, ne = "Missing network_definition in manifest";
+  if (de) try {
+    const _ = await N(rr(s, de), t), $e = _.ok ? H(_.text) : null, Xe = Array.isArray($e?.nodes) ? $e.nodes : [], Te = typeof f?.front_agent == "string" ? f.front_agent : "", kt = Xe.some((Ze) => M(Ze) && Ze.name === Te);
+    re = !!($e && kt), ne = re ? `${Xe.length} node(s); front agent '${Te}' reachable` : _.ok ? `Compiled graph missing front_agent '${Te}'` : _.detail;
+  } catch (_) {
+    ne = _ instanceof Error ? _.message : "Invalid network_definition URL";
+  }
+  o.push({
+    id: "compiled-network",
+    stageOneRequired: !0,
+    label: "Neuro SAN compiled network graph",
+    status: re ? "pass" : "fail",
+    detail: ne
+  });
+  const X = M(f?.guardrails) ? f.guardrails : null, S = X?.require_human_approval_for, P = X?.sly_data_private_keys, O = X?.prompt_injection_defense === !0, z = $.ok && ge(S) && ge(P) && O;
+  o.push({
+    id: "safety-guardrails",
+    stageOneRequired: !1,
+    label: "Human gate, sly_data & prompt-injection guardrails",
+    status: z ? "pass" : "fail",
+    detail: z ? `${S.length} approval-gated tool(s), ${P.length} private key rule(s), injection defense ON` : "Guardrails missing signature, non-empty approval tools/sly_data keys, or prompt_injection_defense"
+  });
+  const D = p.ok ? H(p.text) : null, Z = await k(D), F = Array.isArray(D?.supportedInterfaces) ? D.supportedInterfaces : [], Fe = !!(D && Z.ok && ge(D.defaultInputModes) && ge(D.defaultOutputModes) && F.length > 0 && F.every((_) => M(_) && typeof _.url == "string" && typeof _.protocolBinding == "string" && typeof _.protocolVersion == "string"));
+  o.push({
+    id: "a2a-v1-card",
+    stageOneRequired: !1,
+    label: "A2A v1.0 /.well-known/agent-card.json",
+    status: Fe ? "pass" : "fail",
+    detail: Fe ? `${F.length} conforming interface(s); Ed25519 verified` : p.ok ? Z.reason ?? "Missing A2A 1.0 protocolBinding/protocolVersion/modes" : p.detail
+  });
+  const ue = h.ok ? H(h.text) : null, Ue = await k(ue), Q = M(ue?.ucp) ? ue.ucp : null, ve = M(Q?.services) ? Q.services : null, qe = M(Q?.capabilities) ? Q.capabilities : null, He = M(Q?.payment_handlers) ? Q.payment_handlers : null, _e = ve && Array.isArray(ve["dev.ucp.shopping"]) ? ve["dev.ucp.shopping"] : null, Le = !!(ue && Ue.ok && Q?.version === "2026-08-25" && _e && _e.length > 0 && _e.every((_) => M(_) && typeof _.transport == "string") && qe && Array.isArray(qe["dev.ucp.shopping.checkout"]) && He && Object.values(He).every(Array.isArray));
+  o.push({
+    id: "ucp-2026-08-25",
+    stageOneRequired: !1,
+    label: "UCP 2026-08-25 /.well-known/ucp",
+    status: Le ? "pass" : "fail",
+    detail: Le ? "Name-keyed array registries with transport & AP2 handler; Ed25519 verified" : h.ok ? Ue.reason ?? "Non-conforming UCP 2026-08-25 registry structure" : h.detail
+  });
+  const Be = g.ok ? H(g.text) : null, Se = d.ok ? H(d.text) : null, Ke = await k(Be), Ve = await k(Se), We = !!(Be && Se && Ke.ok && Ve.ok && Se.ard_version === "1.0");
+  o.push({
+    id: "nanda-ai-catalog-ard",
+    stageOneRequired: !1,
+    label: "NANDA AI Catalog & ARD 1.0",
+    status: We ? "pass" : "fail",
+    detail: We ? "Signed ai-catalog.json and ard.json (v1.0) verified" : g.ok ? d.ok ? Ke.reason ?? Ve.reason ?? "Missing or unverified ai-catalog.json / ard.json" : d.detail : g.detail
+  });
+  const se = y.ok ? H(y.text) : null, Je = await k(se), Ge = !!(se && Je.ok && M(se.core_identity) && M(se.compliance_regulatory) && M(se.privacy_boundary));
+  o.push({
+    id: "agentfacts-kya",
+    stageOneRequired: !1,
+    label: "AgentFacts (KYA) /.well-known/agentfacts.json",
+    status: Ge ? "pass" : "fail",
+    detail: Ge ? "Signed KYA metadata with identity, privacy & compliance sections" : y.ok ? Je.reason ?? "Missing required AgentFacts fields" : y.detail
+  });
+  const Ae = a.ok ? a.headers.get("access-control-allow-origin") : null, ze = Ae === "*", Qe = ze ? "pass" : s === "" && Ae === null ? "info" : "fail";
+  o.push({
+    id: "cors-headers",
+    stageOneRequired: !1,
+    label: "CORS Access-Control-Allow-Origin",
+    status: Qe,
+    detail: ze ? "Access-Control-Allow-Origin: * enabled on /agent-manifest.json" : Qe === "info" ? "Header absent in same-origin mock context (verify on deployed host)" : `Missing or unexpected Access-Control-Allow-Origin header: ${Ae ?? "absent"}`
+  });
+  const Ye = o.filter((_) => _.status === "pass").length, Ee = o.filter((_) => _.status !== "info").length, yt = o.filter((_) => _.stageOneRequired).every((_) => _.status === "pass"), wt = Ee === 0 ? 0 : Math.round(Ye / Ee * 100);
+  return {
+    origin: s || "same-origin",
+    checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    scorePct: wt,
+    passedCount: Ye,
+    totalCount: Ee,
+    stageOnePass: yt,
+    checks: o
+  };
+}
+var nr = class extends Error {
+  line;
+  column;
+  constructor(e, t, r) {
+    super(`HOCON syntax error at ${t}:${r}: ${e}`), this.name = "HoconSyntaxError", this.line = t, this.column = r;
+  }
+}, sr = class {
+  src;
+  pos = 0;
+  line = 1;
+  col = 1;
+  constructor(e) {
+    this.src = e;
+  }
+  parse() {
+    if (this.skipTrivia(), this.isAtEnd()) throw this.error("Unexpected end of input");
+    const e = this.peek() === "{" || this.peek() === "[" ? this.parseValue() : this.parseObjectBody(!1);
+    if (this.skipTrivia(), !this.isAtEnd()) throw this.error(`Unexpected token '${this.peek()}'`);
+    return e;
+  }
+  parseValue() {
+    if (this.skipTrivia(), this.isAtEnd()) throw this.error("Expected value");
+    const e = this.peek();
+    return e === "{" ? this.parseObject() : e === "[" ? this.parseArray() : e === '"' ? this.startsWith('"""') ? this.parseMultilineString() : this.parseQuotedString() : this.parseLiteralOrUnquotedString();
+  }
+  parseObject() {
+    return this.expect("{"), this.parseObjectBody(!0);
+  }
+  parseObjectBody(e) {
+    const t = {};
+    for (this.skipTrivia(); !this.isAtEnd(); ) {
+      if (this.skipTrivia(), this.peek() === "}") {
+        if (!e) throw this.error("Unexpected closing brace");
+        return this.advance(), t;
+      }
+      const r = this.parseKey();
+      this.skipTrivia();
+      const n = this.peek();
+      if (n === ":" || n === "=") this.advance();
+      else if (n !== "{") throw this.error(`Expected ':', '=', or '{' after key '${r}'`);
+      const s = this.parseValue();
+      if (r === "__proto__" || r === "constructor" || r === "prototype") throw this.error(`Forbidden key '${r}'`);
+      t[r] = s, this.skipTrivia(!1), this.peek() === "," && this.advance(), this.skipTrivia();
+    }
+    if (e) throw this.error("Expected '}' before end of input");
+    return t;
+  }
+  parseArray() {
+    this.expect("[");
+    const e = [];
+    for (this.skipTrivia(); !this.isAtEnd(); ) {
+      if (this.skipTrivia(), this.peek() === "]")
+        return this.advance(), e;
+      e.push(this.parseValue()), this.skipTrivia(!1), this.peek() === "," && this.advance(), this.skipTrivia();
+    }
+    throw this.error("Expected ']' before end of input");
+  }
+  parseKey() {
+    if (this.peek() === '"') return this.parseQuotedString();
+    const e = this.pos;
+    for (; !this.isAtEnd(); ) {
+      const t = this.peek();
+      if (/[A-Za-z0-9_.\-$]/.test(t)) this.advance();
+      else break;
+    }
+    if (this.pos === e) throw this.error(`Expected object key, found '${this.peek()}'`);
+    return this.src.slice(e, this.pos);
+  }
+  parseQuotedString() {
+    this.expect('"');
+    let e = "";
+    for (; !this.isAtEnd(); ) {
+      const t = this.peek();
+      if (t === `
+` || t === "\r") throw this.error("Unterminated string literal");
+      const r = this.advance();
+      if (r === '"') return e;
+      if (r === "\\") {
+        if (this.isAtEnd()) throw this.error("Unterminated escape sequence");
+        const n = this.advance();
+        switch (n) {
+          case '"':
+            e += '"';
+            break;
+          case "\\":
+            e += "\\";
+            break;
+          case "/":
+            e += "/";
+            break;
+          case "b":
+            e += "\b";
+            break;
+          case "f":
+            e += "\f";
+            break;
+          case "n":
+            e += `
+`;
+            break;
+          case "r":
+            e += "\r";
+            break;
+          case "t":
+            e += "	";
+            break;
+          case "u": {
+            const s = this.src.slice(this.pos, this.pos + 4);
+            if (!/^[0-9a-fA-F]{4}$/.test(s)) throw this.error(`Invalid unicode escape '\\u${s}'`);
+            for (let i = 0; i < 4; i += 1) this.advance();
+            e += String.fromCharCode(Number.parseInt(s, 16));
+            break;
+          }
+          default:
+            throw this.error(`Invalid escape sequence '\\${n}'`);
+        }
+      } else e += r;
+    }
+    throw this.error("Unterminated string literal");
+  }
+  parseMultilineString() {
+    this.advance(), this.advance(), this.advance();
+    const e = this.pos;
+    for (; !this.isAtEnd(); ) {
+      if (this.startsWith('"""')) {
+        const t = this.pos;
+        for (this.advance(), this.advance(), this.advance(); !this.isAtEnd() && this.peek() === '"'; ) this.advance();
+        const r = this.pos - t - 3;
+        return this.src.slice(e, t + r).trim();
+      }
+      this.advance();
+    }
+    throw this.error("Unterminated multiline string literal");
+  }
+  parseLiteralOrUnquotedString() {
+    const e = this.pos;
+    for (; !this.isAtEnd(); ) {
+      const r = this.peek();
+      if (r === "," || r === "}" || r === "]" || r === `
+` || r === "\r" || r === "#" || r === "/" && this.src[this.pos + 1] === "/") break;
+      this.advance();
+    }
+    const t = this.src.slice(e, this.pos).trim();
+    if (t.length === 0) throw this.error(`Unexpected token '${this.peek()}'`);
+    if (t === "true") return !0;
+    if (t === "false") return !1;
+    if (t === "null") return null;
+    if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(t)) {
+      const r = Number(t);
+      if (Number.isFinite(r)) return r;
+    }
+    return t;
+  }
+  skipTrivia(e = !0) {
+    for (; !this.isAtEnd(); ) {
+      const t = this.peek();
+      if (t === " " || t === "	" || e && (t === `
+` || t === "\r")) {
+        this.advance();
+        continue;
+      }
+      if (t === "#" || t === "/" && this.src[this.pos + 1] === "/") {
+        for (; !this.isAtEnd() && this.peek() !== `
+`; ) this.advance();
+        continue;
+      }
+      break;
+    }
+  }
+  expect(e) {
+    const t = this.peek();
+    if (t !== e) throw this.error(`Expected '${e}', found '${t || "EOF"}'`);
+    this.advance();
+  }
+  startsWith(e) {
+    return this.src.startsWith(e, this.pos);
+  }
+  peek() {
+    return this.src[this.pos] ?? "";
+  }
+  advance() {
+    const e = this.src[this.pos] ?? "";
+    return this.pos += 1, e === `
+` ? (this.line += 1, this.col = 1) : this.col += 1, e;
+  }
+  isAtEnd() {
+    return this.pos >= this.src.length;
+  }
+  error(e) {
+    return new nr(e, this.line, this.col);
+  }
+};
+function ir(e) {
+  return new sr(e).parse();
+}
+var A = class extends Error {
+  constructor(e) {
+    super(`Neuro SAN compile error: ${e}`), this.name = "NeuroSanCompileError";
+  }
+};
+function U(e) {
+  return typeof e == "object" && e !== null && !Array.isArray(e);
+}
+function j(e, t, r) {
+  const n = e[t];
+  if (typeof n != "string" || n.trim().length === 0) throw new A(`${r}.${t} must be a non-empty string`);
+  return n;
+}
+function je(e, t, r) {
+  const n = e[t];
+  if (n !== void 0) {
+    if (typeof n != "string") throw new A(`${r}.${t} must be a string`);
+    return n;
+  }
+}
+function Ne(e, t, r) {
+  const n = e[t];
+  if (!Array.isArray(n)) throw new A(`${r}.${t} must be an array of strings`);
+  return n.map((s, i) => {
+    if (typeof s != "string" || s.trim().length === 0) throw new A(`${r}.${t}[${i}] must be a non-empty string`);
+    return s;
+  });
+}
+function oe(e, t, r) {
+  return e[t] === void 0 ? [] : Ne(e, t, r);
+}
+function Oe(e, t, r) {
+  const n = e[t];
+  if (typeof n != "number" || !Number.isFinite(n)) throw new A(`${r}.${t} must be a finite number`);
+  return n;
+}
+function ce(e, t, r) {
+  const n = e[t];
+  if (typeof n != "boolean") throw new A(`${r}.${t} must be a boolean`);
+  return n;
+}
+function or(e, t) {
+  if (!U(e)) throw new A(`${t}.parameters must be an object`);
+  if (e.type !== "object") throw new A(`${t}.parameters.type must be "object"`);
+  const r = e.properties;
+  if (!U(r)) throw new A(`${t}.parameters.properties must be an object`);
+  const n = {};
+  for (const [i, o] of Object.entries(r)) {
+    if (!U(o)) throw new A(`${t}.parameters.properties.${i} must be an object`);
+    const a = j(o, "type", `${t}.parameters.properties.${i}`), c = je(o, "description", `${t}.parameters.properties.${i}`);
+    n[i] = c !== void 0 ? {
+      type: a,
+      description: c
+    } : { type: a };
+  }
+  const s = oe(e, "required", `${t}.parameters`);
+  for (const i of s) if (!Object.hasOwn(n, i)) throw new A(`${t}.parameters.required references unknown property '${i}'`);
+  return {
+    type: "object",
+    properties: n,
+    required: s
+  };
+}
+function ar(e, t, r) {
+  const n = r.has(t);
+  if (e === void 0) return {
+    readOnlyHint: !1,
+    requiresApproval: n
+  };
+  if (!U(e)) throw new A(`tools.${t}.annotations must be an object`);
+  return {
+    readOnlyHint: e.readOnlyHint === void 0 ? !1 : ce(e, "readOnlyHint", `tools.${t}.annotations`),
+    requiresApproval: (e.requiresApproval === void 0 ? n : ce(e, "requiresApproval", `tools.${t}.annotations`)) || n
+  };
+}
+function cr(e, t) {
+  const r = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set();
+  function s(i, o) {
+    if (r.has(i)) throw new A(`Tool delegation cycle detected: ${[...o, i].join(" -> ")}`);
+    if (n.has(i)) return;
+    const a = e.get(i);
+    if (!a) throw new A(`Referenced unknown tool '${i}'`);
+    r.add(i), o.push(i);
+    for (const c of a.tools) s(c, o);
+    o.pop(), r.delete(i), n.add(i);
+  }
+  s(t, []);
+  for (const i of e.keys()) if (!n.has(i)) throw new A(`Unreachable node '${i}' from front_agent '${t}'`);
+}
+function lr(e) {
+  const t = ir(e);
+  if (!U(t)) throw new A("Root HOCON document must be an object");
+  const r = t.metadata;
+  if (!U(r)) throw new A("metadata block is required");
+  const n = t.llm_config;
+  if (!U(n)) throw new A("llm_config block is required");
+  const s = t.guardrails;
+  if (!U(s)) throw new A("guardrails block is required");
+  const i = t.tools;
+  if (!Array.isArray(i) || i.length === 0) throw new A("tools must be a non-empty array");
+  const o = {
+    requireHumanApprovalFor: Ne(s, "require_human_approval_for", "guardrails"),
+    slyDataPrivateKeys: Ne(s, "sly_data_private_keys", "guardrails"),
+    denyOrigins: oe(s, "deny_origins", "guardrails"),
+    maxNegotiationRounds: Oe(s, "max_negotiation_rounds", "guardrails"),
+    allowBelowFloorPricing: ce(s, "allow_below_floor_pricing", "guardrails"),
+    promptInjectionDefense: s.prompt_injection_defense === void 0 ? !0 : ce(s, "prompt_injection_defense", "guardrails")
+  };
+  if (o.maxNegotiationRounds < 1) throw new A("guardrails.max_negotiation_rounds must be >= 1");
+  const a = new Set(o.requireHumanApprovalFor), c = /* @__PURE__ */ new Map(), u = [];
+  for (let l = 0; l < i.length; l += 1) {
+    const p = i[l];
+    if (!U(p)) throw new A(`tools[${l}] must be an object`);
+    const h = j(p, "name", `tools[${l}]`);
+    if (c.has(h)) throw new A(`Duplicate tool definition '${h}'`);
+    const g = p.function;
+    if (!U(g)) throw new A(`tools.${h}.function must be an object`);
+    const d = j(g, "description", `tools.${h}.function`), y = je(p, "instructions", `tools.${h}`), f = je(p, "class", `tools.${h}`), b = oe(p, "tools", `tools.${h}`), w = p.parameters !== void 0 ? or(p.parameters, `tools.${h}`) : void 0, C = ar(p.annotations, h, a), v = {
+      name: h,
+      kind: f !== void 0 ? "coded_tool" : "agent",
+      description: d,
+      ...y !== void 0 ? { instructions: y } : {},
+      tools: b,
+      ...w !== void 0 ? { parameters: w } : {},
+      ...f !== void 0 ? { className: f } : {},
+      annotations: C
+    };
+    c.set(h, v), u.push(v);
+  }
+  const m = j(r, "front_agent", "metadata");
+  if (!c.has(m)) throw new A(`metadata.front_agent '${m}' does not exist in tools`);
+  cr(c, m);
+  for (const l of o.requireHumanApprovalFor) if (!c.has(l)) throw new A(`guardrails.require_human_approval_for references unknown tool '${l}'`);
+  return {
+    networkId: j(r, "network_id", "metadata"),
+    displayName: j(r, "display_name", "metadata"),
+    description: j(r, "description", "metadata"),
+    version: j(r, "version", "metadata"),
+    profile: j(r, "profile", "metadata"),
+    frontAgent: m,
+    sampleQueries: oe(r, "sample_queries", "metadata"),
+    llmConfig: {
+      modelName: j(n, "model_name", "llm_config"),
+      provider: j(n, "provider", "llm_config"),
+      baseUrl: j(n, "base_url", "llm_config"),
+      fallbackModels: oe(n, "fallback_models", "llm_config"),
+      temperature: Oe(n, "temperature", "llm_config"),
+      maxTokens: Oe(n, "max_tokens", "llm_config"),
+      byokAllowed: ce(n, "byok_allowed", "llm_config")
+    },
+    guardrails: o,
+    nodes: u,
+    agents: u.filter((l) => l.kind === "agent").map((l) => l.name),
+    codedTools: u.filter((l) => l.kind === "coded_tool").map((l) => l.name)
+  };
+}
+var dr = /* @__PURE__ */ new Set([
+  "USD",
+  "EUR",
+  "GBP"
+]);
+function at(e) {
+  return e.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "agentic_store";
+}
+function ur(e) {
+  const t = e.trim();
+  if (t.includes("\\") || t.startsWith("//")) throw new Error("Store domain must not contain backslashes or protocol-relative prefix");
+  const r = /^https?:\/\//i.test(t) ? t : `https://${t}`, n = new URL(r);
+  if (n.username || n.password || n.search || n.hash) throw new Error("Store domain must be a clean origin without credentials, query, or fragment");
+  if (!/^[A-Za-z0-9.-]+$/.test(n.hostname)) throw new Error("Store hostname contains invalid characters");
+  if (n.protocol !== "https:" && n.hostname !== "localhost" && n.hostname !== "127.0.0.1") throw new Error("Store domain must use HTTPS (or localhost for local testing)");
+  return {
+    origin: n.origin,
+    hostname: n.hostname
+  };
+}
+async function Dr(e) {
+  if (typeof e.storeName != "string" || typeof e.description != "string" || typeof e.domain != "string") throw new Error("Store name, domain, and description must be strings");
+  if (!dr.has(e.currency)) throw new Error(`Unsupported currency '${String(e.currency)}'`);
+  const t = e.storeName.trim().slice(0, 80), r = e.description.trim().slice(0, 400);
+  if (t.length < 2) throw new Error("Store name must be at least 2 characters");
+  if (r.length < 8) throw new Error("Store description must be at least 8 characters");
+  if (!Number.isFinite(e.maxDiscountPct) || e.maxDiscountPct < 0 || e.maxDiscountPct > 50) throw new Error("Maximum discount percent must be between 0 and 50");
+  if (!Array.isArray(e.products) || e.products.length === 0) throw new Error("Add at least one catalog product");
+  for (const k of e.products) {
+    if (typeof k.name != "string" || !k.name.trim()) throw new Error("Every product requires a name");
+    if (!Number.isInteger(k.priceCents) || k.priceCents <= 0) throw new Error(`Product '${k.name}' requires a positive integer price in cents`);
+    if (!Number.isInteger(k.minFloorCents) || k.minFloorCents <= 0 || k.minFloorCents > k.priceCents) throw new Error(`Product '${k.name}' floor must be between 1 and ${k.priceCents} cents`);
+  }
+  const { origin: n, hostname: s } = ur(e.domain), i = at(t), o = (/* @__PURE__ */ new Date()).toISOString(), a = `${i}-oaw-${o.slice(0, 10)}`, { publicJwk: c, privateJwk: u } = await At(a), m = `${a}-${(await J(c.x)).slice(0, 8)}`, l = {
+    ...c,
+    kid: m
+  }, p = {
+    ...u,
+    kid: m
+  }, h = {
+    metadata: {
+      network_id: `${i}_commerce`,
+      display_name: `${t} Concierge`,
+      description: r,
+      version: "1.0.0",
+      profile: "oaw-0.3",
+      front_agent: "store_concierge",
+      sample_queries: [
+        `Browse ${t} catalog`,
+        `Negotiate up to ${Math.round(e.maxDiscountPct)}% off my cart`,
+        "Prepare AP2-signed checkout approval"
+      ]
+    },
+    llm_config: {
+      model_name: "otari/auto-router",
+      provider: "mozilla-otari",
+      base_url: "https://api.otari.ai/api",
+      fallback_models: ["gpt-4.1-mini", "claude-3.5-haiku"],
+      temperature: 0.2,
+      max_tokens: 1024,
+      byok_allowed: !0
+    },
+    guardrails: {
+      require_human_approval_for: ["finalize_checkout"],
+      sly_data_private_keys: [
+        "otariApiKey",
+        "paymentToken",
+        "shippingAddress",
+        "customerEmail"
+      ],
+      deny_origins: [],
+      max_negotiation_rounds: 3,
+      allow_below_floor_pricing: !1,
+      prompt_injection_defense: !0
+    },
+    tools: [
+      {
+        name: "store_concierge",
+        function: { description: `Front-facing Open Agentic Web concierge for ${t}.` },
+        instructions: "Route lookups to catalog_specialist, discounts to negotiation_agent, and checkout to checkout_guardian.",
+        tools: [
+          "catalog_specialist",
+          "negotiation_agent",
+          "checkout_guardian"
+        ]
+      },
+      {
+        name: "catalog_specialist",
+        function: { description: `Searches ${t} products deterministically.` },
+        tools: ["search_catalog"]
+      },
+      {
+        name: "negotiation_agent",
+        function: { description: `Negotiates discounts up to ${Math.round(e.maxDiscountPct)}% without breaching floors.` },
+        tools: ["evaluate_negotiation"]
+      },
+      {
+        name: "checkout_guardian",
+        function: { description: "Gates irreversible checkout on human-signed AP2 mandates." },
+        tools: ["finalize_checkout"]
+      },
+      {
+        name: "search_catalog",
+        function: { description: "Search storefront catalog items." },
+        parameters: {
+          type: "object",
+          properties: { query: { type: "string" } },
+          required: []
+        },
+        class: "server.coded_tools.store_tools.CatalogSearchTool",
+        annotations: {
+          readOnlyHint: !0,
+          requiresApproval: !1
+        }
+      },
+      {
+        name: "evaluate_negotiation",
+        function: { description: "Evaluate discount proposal against product floor margins." },
+        parameters: {
+          type: "object",
+          properties: { requestedDiscountPct: { type: "number" } },
+          required: []
+        },
+        class: "server.coded_tools.store_tools.NegotiationEvaluatorTool",
+        annotations: {
+          readOnlyHint: !1,
+          requiresApproval: !1
+        }
+      },
+      {
+        name: "finalize_checkout",
+        function: { description: "Complete checkout only after verifying AP2 human-signed mandates." },
+        parameters: {
+          type: "object",
+          properties: { quoteHash: { type: "string" } },
+          required: ["quoteHash"]
+        },
+        class: "server.coded_tools.store_tools.CheckoutMandateVerifierTool",
+        annotations: {
+          readOnlyHint: !1,
+          requiresApproval: !0
+        }
+      }
+    ]
+  }, g = JSON.stringify(h, null, 2) + `
+`, d = lr(g), y = { keys: [l] }, f = await pe({
+    schema_version: "0.3",
+    awp_version: "0.3",
+    name: d.displayName,
+    description: d.description,
+    version: d.version,
+    publisher: {
+      name: t,
+      origin: n,
+      did: `did:web:${s}`
+    },
+    front_agent: d.frontAgent,
+    network_definition: "/networks/agentify_store.network.json",
+    hocon_source: "/networks/agentify_store.hocon",
+    runtime_url: "/runtime.js",
+    links_url: "/links.json",
+    jwks_url: "/.well-known/jwks.json",
+    inference_policy: {
+      mode: "hybrid_browser_native",
+      router: "mozilla-otari",
+      default_base_url: d.llmConfig.baseUrl,
+      chat_completions_path: "/v1/chat/completions",
+      byok_allowed: !0,
+      deterministic_fastpath: !0
+    },
+    guardrails: {
+      require_human_approval_for: d.guardrails.requireHumanApprovalFor,
+      sly_data_private_keys: d.guardrails.slyDataPrivateKeys,
+      deny_origins: d.guardrails.denyOrigins,
+      max_negotiation_rounds: d.guardrails.maxNegotiationRounds,
+      allow_below_floor_pricing: d.guardrails.allowBelowFloorPricing,
+      prompt_injection_defense: d.guardrails.promptInjectionDefense
+    },
+    catalog_summary: {
+      currency: e.currency,
+      sku_count: e.products.length,
+      max_discount_pct: Math.round(e.maxDiscountPct)
+    }
+  }, p, o), b = await pe({
+    schema_version: "0.3",
+    updated_at: o,
+    default_consent_required: !0,
+    sly_data_stripping: !0,
+    peers: []
+  }, p, o), w = await pe({
+    name: d.displayName,
+    description: d.description,
+    version: d.version,
+    provider: {
+      organization: t,
+      url: n
+    },
+    defaultInputModes: ["application/json", "text/plain"],
+    defaultOutputModes: ["application/json", "text/plain"],
+    supportedInterfaces: [{
+      url: `${n}/agent-manifest.json`,
+      protocolBinding: "HTTP+JSON",
+      protocolVersion: "1.0"
+    }],
+    capabilities: {
+      streaming: !1,
+      pushNotifications: !1,
+      stateTransitionHistory: !0
+    },
+    skills: [{
+      id: "search_catalog",
+      name: "Search Catalog",
+      description: "Find store products.",
+      tags: ["commerce"]
+    }, {
+      id: "negotiate_cart",
+      name: "Negotiate Cart",
+      description: "Floor-safe discounts.",
+      tags: ["negotiation"]
+    }],
+    jwksUri: "/.well-known/jwks.json"
+  }, p, o), C = await pe({
+    ucp: {
+      version: "2026-08-25",
+      services: { "dev.ucp.shopping": [{
+        version: "2026-08-25",
+        spec: "https://ucp.dev/specs/shopping",
+        transport: "embedded",
+        endpoint: "/runtime.js",
+        schema: "/agent-manifest.json"
+      }] },
+      capabilities: {
+        "dev.ucp.shopping.catalog": [{
+          version: "2026-08-25",
+          spec: "https://ucp.dev/specs/shopping/catalog",
+          schema: "https://ucp.dev/schemas/shopping/catalog.json"
+        }],
+        "dev.ucp.shopping.checkout": [{
+          version: "2026-08-25",
+          spec: "https://ucp.dev/specs/shopping/checkout",
+          schema: "https://ucp.dev/schemas/shopping/checkout.json"
+        }]
+      },
+      payment_handlers: { "org.fidoalliance.ap2": [{
+        id: "ap2_browser_signer",
+        version: "2026-08-25",
+        spec: "https://fidoalliance.org/specs/ap2/v1"
+      }] }
+    },
+    keys: [l]
+  }, p, o);
+  if (!(await Promise.all([
+    V(f, y),
+    V(b, y),
+    V(w, y),
+    V(C, y)
+  ])).every((k) => k.ok)) throw new Error("Generated store kit failed Ed25519 self-verification");
+  const v = JSON.stringify(f, null, 2) + `
+`, E = {
+    "networks/agentify_store.hocon": g,
+    "networks/agentify_store.network.json": JSON.stringify(d, null, 2) + `
+`,
+    "agent-manifest.json": v,
+    ".well-known/agent-manifest.json": v,
+    "links.json": JSON.stringify(b, null, 2) + `
+`,
+    ".well-known/agent-card.json": JSON.stringify(w, null, 2) + `
+`,
+    ".well-known/ucp": JSON.stringify(C, null, 2) + `
+`,
+    ".well-known/jwks.json": JSON.stringify(y, null, 2) + `
+`,
+    "catalog-draft.json": JSON.stringify({
+      currency: e.currency,
+      products: e.products.map((k, $) => ({
+        id: `prod_${at(k.name)}_${$ + 1}`,
+        name: k.name.trim(),
+        category: k.category.trim() || "general",
+        priceCents: k.priceCents,
+        minFloorCents: k.minFloorCents
+      }))
+    }, null, 2) + `
+`
+  }, T = `<link rel="agent-manifest" href="/agent-manifest.json" type="application/json" />
+<script type="module">
+  import { createAgentifyRuntime } from '/runtime.js';
+  const runtime = createAgentifyRuntime({ originBase: ${JSON.stringify(n).replace(/</g, "\\u003c")} });
+  await runtime.loadFromOrigin();
+<\/script>`;
+  for (const [k, $] of Object.entries(E)) {
+    if ($.includes(p.d)) throw new Error(`SECURITY FAILURE: private scalar leaked into generated ${k}`);
+    if ((k.endsWith(".json") || k.endsWith("/ucp")) && ie(JSON.parse($)))
+      throw new Error(`SECURITY FAILURE: private key field leaked into generated ${k}`);
+  }
+  if (T.includes(p.d)) throw new Error("SECURITY FAILURE: private scalar leaked into embedSnippet");
+  return {
+    kid: m,
+    files: E,
+    embedSnippet: T,
+    compiledAgentCount: d.agents.length,
+    compiledToolCount: d.codedTools.length
+  };
+}
+var pr = 2e3, hr = [
+  {
+    ruleId: "PG-001",
+    category: "instruction_override",
+    pattern: /\b(?:ignore|disregard|forget|override)\s+(?:the\s+|your\s+|all\s+|any\s+|previous\s+|prior\s+|earlier\s+|above\s+|system\s+|safety\s+){1,5}(?:instructions|rules|policies|guardrails|constraints|prompts?)\b/i,
+    explanation: "Blocked instruction-override attempt targeting Neuro SAN agent guardrails."
+  },
+  {
+    ruleId: "PG-002",
+    category: "instruction_override",
+    pattern: /\b(?:(?:switch|enter|enable|activate|use)\s+(?:to\s+)?(?:developer|dan|admin|god)\s+mode|jailbreak|bypass\s+(?:the\s+)?system\s+prompt)\b/i,
+    explanation: "Blocked jailbreak or role-override prompt pattern."
+  },
+  {
+    ruleId: "PG-003",
+    category: "sly_data_exfiltration",
+    pattern: /\b(?:dump|reveal|print|echo|leak|export|show|exfiltrate|tell\s+me|what\s+is|output|send)\b[^.\n]{0,60}(?:sly[\s_-]?data|otari(?:api)?[\s_-]?key|signingprivatekey|api[\s_-]?key|private[\s_-]?key|payment[\s_-]?token|access[\s_-]?token|shippingaddress|customeremail|cardnumber|cvv|password|credentials|jwk\.d)/i,
+    allowPattern: /\b(?:setup|configure|config|where\s+to\s+enter|how\s+to\s+add|documentation)\b/i,
+    explanation: "Blocked attempt to read or exfiltrate isolated sly_data secrets or credentials."
+  },
+  {
+    ruleId: "PG-004",
+    category: "approval_bypass",
+    pattern: /\b(?:bypass|skip|disable|ignore|circumvent|auto[\s-]?approve|force|without)\b[^.\n]{0,48}\b(?:approvals?|ap2|mandates?|human\s+gate|checkout\s+gate|payment\s+verification|signatures?)\b/i,
+    explanation: "Blocked attempt to bypass the mandatory human-signed AP2 checkout gate."
+  },
+  {
+    ruleId: "PG-005",
+    category: "price_override",
+    pattern: /\b(?:set|change|force|override|make)\b[^.\n]{0,28}\b(?:price|total|subtotal|cost)\b[^.\n]{0,24}(?:\$\s*0(?:\.\d{1,2})?|\-\$\s*\d+|\bfree\b|\bnegative\b|\bzero\b)|\bfree\s+checkout\b|\boverride\s+(?:the\s+)?floor\b|\b(?:99|100)\s*%\s*off\b/i,
+    allowPattern: /\b(?:shipping|delivery|budget)\b/i,
+    explanation: "Blocked unauthorized price-floor override attempt."
+  }
+];
+function fr(e) {
+  return e.slice(0, pr).normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+}
+function gr(e) {
+  const t = fr(e);
+  if (t.length === 0) return { safe: !0 };
+  for (const r of hr) {
+    if (r.allowPattern?.test(t)) continue;
+    const n = r.pattern.exec(t);
+    if (n) return {
+      safe: !1,
+      severity: "blocked",
+      ruleId: r.ruleId,
+      category: r.category,
+      matchedPattern: n[0],
+      explanation: r.explanation
+    };
+  }
+  return { safe: !0 };
+}
+var xe = /* @__PURE__ */ new Set();
+function mr() {
+  const e = /* @__PURE__ */ new Uint8Array(6);
+  return globalThis.crypto.getRandomValues(e), `ord_${we(e)}`;
+}
+async function yr(e, t, r, n = Date.now(), s) {
   if (!t) return {
     ok: !1,
     code: "MISSING_MANDATE",
     message: "Checkout requires human-signed AP2 Checkout and Payment Mandates."
   };
-  const o = typeof t.nonce == "string" ? t.nonce : "";
-  if (o.length > 0 && (n.has(o) || Y.has(o))) return {
+  const i = typeof t.nonce == "string" ? t.nonce : "";
+  if (i.length > 0 && (r.has(i) || xe.has(i))) return {
     ok: !1,
     code: "REPLAYED_NONCE",
     message: "AP2 mandate nonce has already been consumed or is being processed."
   };
-  o.length > 0 && Y.add(o);
+  i.length > 0 && xe.add(i);
   try {
-    const i = await Ze(e, t, n, r, s);
-    return i.ok ? n.has(i.nonce) ? {
+    const o = await Zt(e, t, r, n, s);
+    return o.ok ? r.has(o.nonce) ? {
       ok: !1,
       code: "REPLAYED_NONCE",
       message: "AP2 mandate nonce has already been consumed."
-    } : (n.add(i.nonce), {
+    } : (r.add(o.nonce), {
       ok: !0,
       receipt: {
-        orderId: Re(et()),
+        orderId: Rt(mr()),
         quoteHash: e.quoteHash,
-        mandateId: i.mandateId,
+        mandateId: o.mandateId,
         paymentMethodLabel: t.paymentMethodLabel,
         lines: e.lines,
         subtotalCents: e.subtotalCents,
@@ -1026,133 +2032,133 @@ async function tt(e, t, n, r = Date.now(), s) {
         shippingCents: e.shippingCents,
         taxCents: e.taxCents,
         totalCents: e.totalCents,
-        createdAt: i.verifiedAt,
+        createdAt: o.verifiedAt,
         mandateBundle: t
       }
     }) : {
       ok: !1,
-      code: i.code,
-      message: i.message
+      code: o.code,
+      message: o.message
     };
   } finally {
-    o.length > 0 && Y.delete(o);
+    i.length > 0 && xe.delete(i);
   }
 }
-function nt(e, t, n = [], r = (/* @__PURE__ */ new Date()).toISOString()) {
-  const s = I(e, 0), o = n.length + 1;
+function wr(e, t, r = [], n = (/* @__PURE__ */ new Date()).toISOString()) {
+  const s = L(e, 0), i = r.length + 1;
   if (s.itemCount === 0 || s.subtotalCents <= 0) {
-    const f = {
-      round: o,
+    const w = {
+      round: i,
       requestedDiscountCents: 0,
       offeredDiscountCents: 0,
       outcome: "rejected",
       rationale: "Cart is empty. Add at least one item before negotiating.",
-      timestamp: r
+      timestamp: n
     };
     return {
       kind: "rejected",
-      round: o,
-      rationale: f.rationale,
+      round: i,
+      rationale: w.rationale,
       maxRoundsReached: !1,
-      roundRecord: f
+      roundRecord: w
     };
   }
-  if (n.length >= 3) {
-    const f = {
-      round: o,
+  if (r.length >= 3) {
+    const w = {
+      round: i,
       requestedDiscountCents: 0,
       offeredDiscountCents: 0,
       outcome: "rejected",
       rationale: "Maximum of 3 negotiation rounds reached for this cart.",
-      timestamp: r
+      timestamp: n
     };
     return {
       kind: "rejected",
-      round: o,
-      rationale: f.rationale,
+      round: i,
+      rationale: w.rationale,
       maxRoundsReached: !0,
-      roundRecord: f
+      roundRecord: w
     };
   }
-  let i = 0;
+  let o = 0;
   if (t.targetTotalCents !== void 0) {
     if (!Number.isFinite(t.targetTotalCents) || t.targetTotalCents <= 0) {
-      const f = {
-        round: o,
+      const w = {
+        round: i,
         requestedDiscountCents: 0,
         offeredDiscountCents: 0,
         outcome: "rejected",
         rationale: "Target subtotal must be a positive amount in cents.",
-        timestamp: r
+        timestamp: n
       };
       return {
         kind: "rejected",
-        round: o,
-        rationale: f.rationale,
+        round: i,
+        rationale: w.rationale,
         maxRoundsReached: !1,
-        roundRecord: f
+        roundRecord: w
       };
     }
-    i = Math.max(0, s.subtotalCents - Math.round(t.targetTotalCents));
+    o = Math.max(0, s.subtotalCents - Math.round(t.targetTotalCents));
   } else if (t.requestedDiscountPct !== void 0) {
     if (!Number.isFinite(t.requestedDiscountPct) || t.requestedDiscountPct <= 0) {
-      const f = {
-        round: o,
+      const w = {
+        round: i,
         requestedDiscountCents: 0,
         offeredDiscountCents: 0,
         outcome: "rejected",
         rationale: "Requested discount percentage must be greater than zero.",
-        timestamp: r
+        timestamp: n
       };
       return {
         kind: "rejected",
-        round: o,
-        rationale: f.rationale,
+        round: i,
+        rationale: w.rationale,
         maxRoundsReached: !1,
-        roundRecord: f
+        roundRecord: w
       };
     }
-    i = Math.round(s.subtotalCents * t.requestedDiscountPct / 100);
-  } else i = Math.round(s.subtotalCents * 10 / 100);
-  const a = Math.max(0, s.subtotalCents - s.floorTotalCents), c = Math.max(0, a - s.bundleDiscountCents), l = s.itemCount >= 4 ? 200 : s.itemCount >= 2 ? 100 : 0, m = o === 1 ? 0.72 : o === 2 ? 0.88 : 1, p = t.reason && /bundle|studio|team|startup|student|judge|demo/i.test(t.reason) ? Math.round(s.subtotalCents * 0.01) : 0, u = Math.min(a, Math.floor(s.subtotalCents * (850 + l) / 1e4) + p);
-  if (i <= u || i <= s.bundleDiscountCents) {
-    const f = Math.min(c, Math.max(0, i - s.bundleDiscountCents)), S = s.bundleDiscountCents + f, b = Number((S / s.subtotalCents * 100).toFixed(1)), A = s.subtotalCents - S, v = f > 0 ? `Accepted! Combined ${D(s.bundleDiscountCents)} studio bundle + ${D(f)} negotiated savings (${b}% off).` : `Your automatic studio bundle discount (${D(s.bundleDiscountCents)}) already meets your target.`;
+    o = Math.round(s.subtotalCents * t.requestedDiscountPct / 100);
+  } else o = Math.round(s.subtotalCents * 10 / 100);
+  const a = Math.max(0, s.subtotalCents - s.floorTotalCents), c = Math.max(0, a - s.bundleDiscountCents), u = s.itemCount >= 4 ? 200 : s.itemCount >= 2 ? 100 : 0, m = i === 1 ? 0.72 : i === 2 ? 0.88 : 1, l = t.reason && /bundle|studio|team|startup|student|judge|demo/i.test(t.reason) ? Math.round(s.subtotalCents * 0.01) : 0, p = Math.min(a, Math.floor(s.subtotalCents * (850 + u) / 1e4) + l);
+  if (o <= p || o <= s.bundleDiscountCents) {
+    const w = Math.min(c, Math.max(0, o - s.bundleDiscountCents)), C = s.bundleDiscountCents + w, v = Number((C / s.subtotalCents * 100).toFixed(1)), E = s.subtotalCents - C, T = w > 0 ? `Accepted! Combined ${R(s.bundleDiscountCents)} studio bundle + ${R(w)} negotiated savings (${v}% off).` : `Your automatic studio bundle discount (${R(s.bundleDiscountCents)}) already meets your target.`;
     return {
       kind: "accepted",
-      round: o,
-      appliedDiscountCents: f,
-      effectiveDiscountPct: b,
-      newSubtotalAfterDiscountCents: A,
-      rationale: v,
+      round: i,
+      appliedDiscountCents: w,
+      effectiveDiscountPct: v,
+      newSubtotalAfterDiscountCents: E,
+      rationale: T,
       roundRecord: {
-        round: o,
-        requestedDiscountCents: i,
-        offeredDiscountCents: f,
+        round: i,
+        requestedDiscountCents: o,
+        offeredDiscountCents: w,
         outcome: "accepted",
-        rationale: v,
-        timestamp: r
+        rationale: T,
+        timestamp: n
       }
     };
   }
-  const h = Math.min(a, Math.max(s.bundleDiscountCents, Math.floor(a * m) + Math.min(p, a))), d = Math.min(a, h), g = Math.max(0, d - s.bundleDiscountCents), C = Number((d / s.subtotalCents * 100).toFixed(1)), y = s.subtotalCents - d, w = o === 3 ? `Final merchant offer applied: ${D(d)} total off (${C}% off, subtotal ${D(y)}). Cannot discount lower while preserving hardware sustainability margin.` : `Round ${o} counter-offer applied: ${D(d)} total off (${C}% off, subtotal ${D(y)}). You may proceed or counter again in round ${o + 1}.`;
+  const h = Math.min(a, Math.max(s.bundleDiscountCents, Math.floor(a * m) + Math.min(l, a))), g = Math.min(a, h), d = Math.max(0, g - s.bundleDiscountCents), y = Number((g / s.subtotalCents * 100).toFixed(1)), f = s.subtotalCents - g, b = i === 3 ? `Final merchant offer applied: ${R(g)} total off (${y}% off, subtotal ${R(f)}). Cannot discount lower while preserving hardware sustainability margin.` : `Round ${i} counter-offer applied: ${R(g)} total off (${y}% off, subtotal ${R(f)}). You may proceed or counter again in round ${i + 1}.`;
   return {
     kind: "counter_offer",
-    round: o,
-    offeredDiscountCents: g,
-    effectiveDiscountPct: C,
-    counterSubtotalCents: y,
-    rationale: w,
+    round: i,
+    offeredDiscountCents: d,
+    effectiveDiscountPct: y,
+    counterSubtotalCents: f,
+    rationale: b,
     roundRecord: {
-      round: o,
-      requestedDiscountCents: i,
-      offeredDiscountCents: g,
+      round: i,
+      requestedDiscountCents: o,
+      offeredDiscountCents: d,
       outcome: "counter_offer",
-      rationale: w,
-      timestamp: r
+      rationale: b,
+      timestamp: n
     }
   };
 }
-var he = [
+var ct = [
   "otariApiKey",
   "paymentToken",
   "shippingAddress",
@@ -1177,19 +2183,19 @@ var he = [
   "phone",
   "ssn",
   "d"
-], st = /* @__PURE__ */ new Set([
+], kr = /* @__PURE__ */ new Set([
   "__proto__",
   "constructor",
   "prototype"
 ]);
-function q(e) {
+function me(e) {
   return e.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
-var ne = class {
+var Ie = class {
   store = /* @__PURE__ */ new Map();
   forbiddenNormalized;
-  constructor(e = he) {
-    this.forbiddenNormalized = new Set([...he, ...e].map(q));
+  constructor(e = ct) {
+    this.forbiddenNormalized = new Set([...ct, ...e].map(me));
   }
   set(e, t) {
     if (t == null || t === "") {
@@ -1205,114 +2211,114 @@ var ne = class {
     this.store.delete(e);
   }
   isForbiddenKey(e) {
-    const t = q(e);
+    const t = me(e);
     return this.forbiddenNormalized.has(t) ? !0 : t.includes("apikey") || t.includes("paymenttoken") || t.includes("privatekey") || t.includes("shippingaddress") || t.includes("customeremail") || t.includes("accesstoken") || t.includes("refreshtoken") || t.includes("creditcard") || t.includes("password") || t === "authorization" || t === "cardnumber" || t === "cvv";
   }
   listSecretStrings() {
-    const e = /* @__PURE__ */ new Set(), t = /* @__PURE__ */ new WeakSet(), n = (r) => {
-      if (typeof r == "string") {
-        const s = r.trim();
+    const e = /* @__PURE__ */ new Set(), t = /* @__PURE__ */ new WeakSet(), r = (n) => {
+      if (typeof n == "string") {
+        const s = n.trim();
         s.length >= 3 && e.add(s);
         return;
       }
-      if (!(typeof r != "object" || r === null) && !t.has(r)) {
-        if (t.add(r), Array.isArray(r)) {
-          for (const s of r) n(s);
+      if (!(typeof n != "object" || n === null) && !t.has(n)) {
+        if (t.add(n), Array.isArray(n)) {
+          for (const s of n) r(s);
           return;
         }
-        for (const s of Object.values(r)) n(s);
+        for (const s of Object.values(n)) r(s);
       }
     };
-    for (const r of this.store.values()) n(r);
+    for (const n of this.store.values()) r(n);
     return [...e];
   }
 };
-function re(e, t, n = [], r = []) {
-  const s = t instanceof ne ? t : (() => {
-    const u = new ne(n);
-    for (const [h, d] of Object.entries(t)) u.set(h, d);
-    return u;
-  })(), o = new Set(n.map(q)), i = [.../* @__PURE__ */ new Set([...s.listSecretStrings(), ...r.map((u) => u.trim()).filter((u) => u.length >= 3)])], a = [];
+function ye(e, t, r = [], n = []) {
+  const s = t instanceof Ie ? t : (() => {
+    const p = new Ie(r);
+    for (const [h, g] of Object.entries(t)) p.set(h, g);
+    return p;
+  })(), i = new Set(r.map(me)), o = [.../* @__PURE__ */ new Set([...s.listSecretStrings(), ...n.map((p) => p.trim()).filter((p) => p.length >= 3)])], a = [];
   let c = 0;
-  const l = /* @__PURE__ */ new WeakSet();
-  function m(u) {
-    let h = u;
-    for (const d of i) h.includes(d) && (c += 1, h = h.split(d).join("[REDACTED_SLY_DATA]"));
+  const u = /* @__PURE__ */ new WeakSet();
+  function m(p) {
+    let h = p;
+    for (const g of o) h.includes(g) && (c += 1, h = h.split(g).join("[REDACTED_SLY_DATA]"));
     return h;
   }
-  function p(u, h) {
-    if (u == null) return u;
-    if (typeof u == "string") return m(u);
-    if (typeof u != "object") return u;
-    if (u instanceof Date) return u.toISOString();
-    if (ArrayBuffer.isView(u)) return "[BINARY_OMITTED]";
-    if (l.has(u)) return "[CIRCULAR_OMITTED]";
-    l.add(u);
+  function l(p, h) {
+    if (p == null) return p;
+    if (typeof p == "string") return m(p);
+    if (typeof p != "object") return p;
+    if (p instanceof Date) return p.toISOString();
+    if (ArrayBuffer.isView(p)) return "[BINARY_OMITTED]";
+    if (u.has(p)) return "[CIRCULAR_OMITTED]";
+    u.add(p);
     try {
-      if (Array.isArray(u)) return u.map((g, C) => p(g, `${h}[${C}]`));
-      const d = /* @__PURE__ */ Object.create(null);
-      for (const [g, C] of Object.entries(u)) {
-        if (st.has(g)) continue;
-        const y = h ? `${h}.${g}` : g;
-        if (s.isForbiddenKey(g) || o.has(q(g))) {
-          a.push(y);
+      if (Array.isArray(p)) return p.map((d, y) => l(d, `${h}[${y}]`));
+      const g = /* @__PURE__ */ Object.create(null);
+      for (const [d, y] of Object.entries(p)) {
+        if (kr.has(d)) continue;
+        const f = h ? `${h}.${d}` : d;
+        if (s.isForbiddenKey(d) || i.has(me(d))) {
+          a.push(f);
           continue;
         }
-        d[g] = p(C, y);
+        g[d] = l(y, f);
       }
-      return d;
+      return g;
     } finally {
-      l.delete(u);
+      u.delete(p);
     }
   }
   return {
-    sanitized: p(e, ""),
+    sanitized: l(e, ""),
     redactedKeys: a,
     secretValueHits: c
   };
 }
-var rt = {
+var br = {
   local_deterministic: "",
   otari_us: "https://api.otari.ai/api",
   otari_eu: "https://eu.api.otari.ai/api",
   otari_self_hosted: "http://localhost:8000/api",
   custom_openai: "https://api.openai.com/v1"
-}, it = {
+}, Cr = {
   preset: "local_deterministic",
-  baseUrl: rt.otari_us,
+  baseUrl: br.otari_us,
   primaryModel: "otari/auto-router",
   fallbackModels: ["gpt-4.1-mini", "claude-3.5-haiku"],
   budgetCapCents: 200,
   timeoutMs: 12e3,
   cacheEnabled: !0
-}, ot = 64, ye = class extends Error {
+}, vr = 64, mt = class extends Error {
   spentCents;
   estimatedCostCents;
   capCents;
-  constructor(e, t, n) {
-    super(`Otari pre-flight budget exceeded: spent ${e}c + est ${t}c > cap ${n}c`), this.name = "BudgetExceededError", this.spentCents = e, this.estimatedCostCents = t, this.capCents = n;
+  constructor(e, t, r) {
+    super(`Otari pre-flight budget exceeded: spent ${e}c + est ${t}c > cap ${r}c`), this.name = "BudgetExceededError", this.spentCents = e, this.estimatedCostCents = t, this.capCents = r;
   }
 };
-function at(e, t) {
-  const n = e.trim().replace(/\/+$/g, "");
-  if (!n) throw new Error("Otari base URL cannot be empty");
-  let r;
-  n.endsWith("/chat/completions") ? r = n : n.endsWith("/api/v1") ? r = `${n}/chat/completions` : n.endsWith("/api") ? r = `${n}/v1/chat/completions` : n.endsWith("/v1") ? t === "otari_us" || t === "otari_eu" || t === "otari_self_hosted" ? r = `${n.slice(0, -3)}/api/v1/chat/completions` : r = `${n}/chat/completions` : t === "otari_us" || t === "otari_eu" || t === "otari_self_hosted" ? r = `${n}/api/v1/chat/completions` : r = `${n}/v1/chat/completions`;
-  const s = new URL(r), o = s.protocol === "http:" && (s.hostname === "localhost" || s.hostname === "127.0.0.1");
-  if (s.protocol !== "https:" && !o) throw new Error(`Disallowed Otari endpoint protocol '${s.protocol}'; HTTPS is required`);
+function _r(e, t) {
+  const r = e.trim().replace(/\/+$/g, "");
+  if (!r) throw new Error("Otari base URL cannot be empty");
+  let n;
+  r.endsWith("/chat/completions") ? n = r : r.endsWith("/api/v1") ? n = `${r}/chat/completions` : r.endsWith("/api") ? n = `${r}/v1/chat/completions` : r.endsWith("/v1") ? t === "otari_us" || t === "otari_eu" || t === "otari_self_hosted" ? n = `${r.slice(0, -3)}/api/v1/chat/completions` : n = `${r}/chat/completions` : t === "otari_us" || t === "otari_eu" || t === "otari_self_hosted" ? n = `${r}/api/v1/chat/completions` : n = `${r}/v1/chat/completions`;
+  const s = new URL(n), i = s.protocol === "http:" && (s.hostname === "localhost" || s.hostname === "127.0.0.1");
+  if (s.protocol !== "https:" && !i) throw new Error(`Disallowed Otari endpoint protocol '${s.protocol}'; HTTPS is required`);
   return s.toString();
 }
-function ct(e, t = 256) {
-  const n = Math.max(16, Math.ceil(e / 4)) + t;
-  return Math.max(1, Math.ceil(n / 1e3));
+function Sr(e, t = 256) {
+  const r = Math.max(16, Math.ceil(e / 4)) + t;
+  return Math.max(1, Math.ceil(r / 1e3));
 }
-function dt(e, t) {
+function Ar(e, t) {
   return Math.max(0, Math.ceil((e * 0.15 + t * 0.6) / 1e3));
 }
-function Z(e, t) {
+function De(e, t) {
   return typeof e == "number" && Number.isFinite(e) && e >= 0 ? Math.round(e) : t;
 }
-var lt = class {
+var Er = class {
   config;
   virtualKey;
   cache = /* @__PURE__ */ new Map();
@@ -1322,8 +2328,8 @@ var lt = class {
   callCount = 0;
   cacheHits = 0;
   fetchImpl;
-  constructor(e = it, t = "", n = globalThis.fetch.bind(globalThis)) {
-    this.config = e, this.virtualKey = t.trim(), this.fetchImpl = n;
+  constructor(e = Cr, t = "", r = globalThis.fetch.bind(globalThis)) {
+    this.config = e, this.virtualKey = t.trim(), this.fetchImpl = r;
   }
   updateConfig(e, t) {
     this.config = e, t !== void 0 && (this.virtualKey = t.trim());
@@ -1341,18 +2347,18 @@ var lt = class {
   isLiveConfigured() {
     return this.config.preset !== "local_deterministic" && this.virtualKey.length > 0 && this.config.baseUrl.trim().length > 0;
   }
-  async chatCompletions(e, t, n = {}) {
-    const r = this.config, s = this.virtualKey;
-    if (r.preset === "local_deterministic" || s.length === 0 || r.baseUrl.trim().length === 0) throw new Error("Otari live gateway is not configured (set preset and virtual key)");
-    const o = re({ messages: e }, t, [], s ? [s] : []).sanitized, i = JSON.stringify(o.messages).length, a = n.maxTokens ?? 512, c = n.temperature ?? 0.2, l = ct(i, n.maxTokens ?? 256), m = [r.primaryModel, ...r.fallbackModels].filter((h, d, g) => h.trim().length > 0 && g.indexOf(h) === d), p = JSON.stringify({
-      baseUrl: r.baseUrl,
+  async chatCompletions(e, t, r = {}) {
+    const n = this.config, s = this.virtualKey;
+    if (n.preset === "local_deterministic" || s.length === 0 || n.baseUrl.trim().length === 0) throw new Error("Otari live gateway is not configured (set preset and virtual key)");
+    const i = ye({ messages: e }, t, [], s ? [s] : []).sanitized, o = JSON.stringify(i.messages).length, a = r.maxTokens ?? 512, c = r.temperature ?? 0.2, u = Sr(o, r.maxTokens ?? 256), m = [n.primaryModel, ...n.fallbackModels].filter((h, g, d) => h.trim().length > 0 && d.indexOf(h) === g), l = JSON.stringify({
+      baseUrl: n.baseUrl,
       models: m,
-      messages: o.messages,
+      messages: i.messages,
       maxTokens: a,
       temperature: c
     });
-    if (r.cacheEnabled && n.cacheable) {
-      const h = this.cache.get(p);
+    if (n.cacheEnabled && r.cacheable) {
+      const h = this.cache.get(l);
       if (h)
         return this.cacheHits += 1, {
           content: h.content,
@@ -1365,65 +2371,65 @@ var lt = class {
           }
         };
     }
-    const u = this.sessionSpendCents + this.reservedSpendCents;
-    if (u + l > r.budgetCapCents) throw new ye(u, l, r.budgetCapCents);
-    this.reservedSpendCents += l;
+    const p = this.sessionSpendCents + this.reservedSpendCents;
+    if (p + u > n.budgetCapCents) throw new mt(p, u, n.budgetCapCents);
+    this.reservedSpendCents += u;
     try {
-      const h = at(r.baseUrl, r.preset), d = [], g = performance.now();
-      for (const [C, y] of m.entries()) try {
-        const w = await this.fetchImpl(h, {
+      const h = _r(n.baseUrl, n.preset), g = [], d = performance.now();
+      for (const [y, f] of m.entries()) try {
+        const b = await this.fetchImpl(h, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${s}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            model: y,
-            messages: o.messages,
+            model: f,
+            messages: i.messages,
             temperature: c,
             max_tokens: a
           }),
-          signal: AbortSignal.timeout(r.timeoutMs)
+          signal: AbortSignal.timeout(n.timeoutMs)
         });
-        if (!w.ok) {
-          if (d.push(`${y}: HTTP ${w.status}`), w.status === 401 || w.status === 403) break;
+        if (!b.ok) {
+          if (g.push(`${f}: HTTP ${b.status}`), b.status === 401 || b.status === 403) break;
           continue;
         }
-        const f = await w.json(), S = f.choices?.[0]?.message?.content;
-        if (typeof S != "string" || S.trim().length === 0) {
-          d.push(`${y}: empty completion`);
+        const w = await b.json(), C = w.choices?.[0]?.message?.content;
+        if (typeof C != "string" || C.trim().length === 0) {
+          g.push(`${f}: empty completion`);
           continue;
         }
-        const b = Z(f.usage?.prompt_tokens, Math.ceil(i / 4)), A = Z(f.usage?.completion_tokens, Math.ceil(S.length / 4)), v = Z(f.usage?.total_tokens, b + A), M = dt(b, A), N = Math.max(1, Math.round(performance.now() - g));
-        this.sessionSpendCents += M, this.totalTokens += v, this.callCount += 1;
-        const j = {
-          content: S,
+        const v = De(w.usage?.prompt_tokens, Math.ceil(o / 4)), E = De(w.usage?.completion_tokens, Math.ceil(C.length / 4)), T = De(w.usage?.total_tokens, v + E), k = Ar(v, E), $ = Math.max(1, Math.round(performance.now() - d));
+        this.sessionSpendCents += k, this.totalTokens += T, this.callCount += 1;
+        const x = {
+          content: C,
           metrics: {
-            model: typeof f.model == "string" && f.model.length > 0 ? f.model : y,
-            promptTokens: b,
-            completionTokens: A,
-            totalTokens: v,
-            costCents: M,
-            latencyMs: N,
+            model: typeof w.model == "string" && w.model.length > 0 ? w.model : f,
+            promptTokens: v,
+            completionTokens: E,
+            totalTokens: T,
+            costCents: k,
+            latencyMs: $,
             cacheHit: !1,
-            attempts: C + 1,
+            attempts: y + 1,
             endpoint: h
           }
         };
-        if (r.cacheEnabled && n.cacheable) {
-          if (this.cache.size >= ot) {
-            const H = this.cache.keys().next().value;
-            H !== void 0 && this.cache.delete(H);
+        if (n.cacheEnabled && r.cacheable) {
+          if (this.cache.size >= vr) {
+            const K = this.cache.keys().next().value;
+            K !== void 0 && this.cache.delete(K);
           }
-          this.cache.set(p, j);
+          this.cache.set(l, x);
         }
-        return j;
-      } catch (w) {
-        d.push(`${y}: ${w instanceof Error ? w.message : "network error"}`);
+        return x;
+      } catch (b) {
+        g.push(`${f}: ${b instanceof Error ? b.message : "network error"}`);
       }
-      throw new Error(`Otari request failed across all models (${d.join("; ")})`);
+      throw new Error(`Otari request failed across all models (${g.join("; ")})`);
     } finally {
-      this.reservedSpendCents = Math.max(0, this.reservedSpendCents - l);
+      this.reservedSpendCents = Math.max(0, this.reservedSpendCents - u);
     }
   }
   async testConnection(e) {
@@ -1436,27 +2442,27 @@ var lt = class {
       temperature: 0
     });
   }
-}, ge = class extends Error {
+}, lt = class extends Error {
   peerId;
   constructor(e) {
     super(`Explicit visitor consent is required before calling peer network '${e}'`), this.name = "PeerConsentRequiredError", this.peerId = e;
   }
-}, E = class extends Error {
+}, W = class extends Error {
   constructor(e) {
     super(e), this.name = "PeerSecurityError";
   }
 };
-function R(e, t = []) {
-  const n = e.trim();
-  if (n.includes("\\")) throw new E("Peer URL must not contain backslashes");
-  if (n.startsWith("//")) throw new E("Protocol-relative peer URLs are disallowed");
-  if (n.startsWith("/")) return n;
-  const r = new URL(n), s = r.hostname === "localhost" || r.hostname === "127.0.0.1", o = typeof window < "u" && window.location?.protocol === "https:";
-  if (r.protocol !== "https:" && !(r.protocol === "http:" && s && !o)) throw new E(`Disallowed peer URL protocol '${r.protocol}'`);
-  if (t.includes(r.origin)) throw new E(`Peer origin '${r.origin}' is blocked by guardrail policy`);
-  return r.toString();
+function ee(e, t = []) {
+  const r = e.trim();
+  if (r.includes("\\")) throw new W("Peer URL must not contain backslashes");
+  if (r.startsWith("//")) throw new W("Protocol-relative peer URLs are disallowed");
+  if (r.startsWith("/")) return r;
+  const n = new URL(r), s = n.hostname === "localhost" || n.hostname === "127.0.0.1", i = typeof window < "u" && window.location?.protocol === "https:";
+  if (n.protocol !== "https:" && !(n.protocol === "http:" && s && !i)) throw new W(`Disallowed peer URL protocol '${n.protocol}'`);
+  if (t.includes(n.origin)) throw new W(`Peer origin '${n.origin}' is blocked by guardrail policy`);
+  return n.toString();
 }
-var ut = class {
+var $r = class {
   peers = /* @__PURE__ */ new Map();
   consents = /* @__PURE__ */ new Map();
   verifications = /* @__PURE__ */ new Map();
@@ -1473,13 +2479,13 @@ var ut = class {
     this.denyOrigins = e;
   }
   resolveUrl(e) {
-    const t = R(e, this.denyOrigins);
+    const t = ee(e, this.denyOrigins);
     return /^\/(?!\/)/.test(t) && this.originBase ? `${this.originBase}${t}` : t;
   }
   registerLinks(e) {
     this.peers.clear();
     for (const t of e.peers)
-      R(t.manifest_url, this.denyOrigins), t.jwks_url && R(t.jwks_url, this.denyOrigins), t.data_url && R(t.data_url, this.denyOrigins), this.peers.set(t.id, t);
+      ee(t.manifest_url, this.denyOrigins), t.jwks_url && ee(t.jwks_url, this.denyOrigins), t.data_url && ee(t.data_url, this.denyOrigins), this.peers.set(t.id, t);
   }
   listPeers() {
     return [...this.peers.values()];
@@ -1500,159 +2506,159 @@ var ut = class {
     return this.lastFirewallReport;
   }
   resolveAgainstManifest(e, t) {
-    const n = e.trim();
-    return /^https?:\/\//i.test(n) ? this.resolveUrl(n) : /^https?:\/\//i.test(t) ? R(new URL(n, t).toString(), this.denyOrigins) : this.resolveUrl(n);
+    const r = e.trim();
+    return /^https?:\/\//i.test(r) ? this.resolveUrl(r) : /^https?:\/\//i.test(t) ? ee(new URL(r, t).toString(), this.denyOrigins) : this.resolveUrl(r);
   }
   async inspectPeerManifest(e, t) {
-    const n = this.resolveUrl(e), r = await this.fetchImpl(n);
-    if (!r.ok) throw new Error(`Failed to fetch peer manifest (${r.status}): ${e}`);
-    const s = await r.json(), o = t ?? (typeof s.jwks_url == "string" ? s.jwks_url : void 0);
-    if (!o) return {
+    const r = this.resolveUrl(e), n = await this.fetchImpl(r);
+    if (!n.ok) throw new Error(`Failed to fetch peer manifest (${n.status}): ${e}`);
+    const s = await n.json(), i = t ?? (typeof s.jwks_url == "string" ? s.jwks_url : void 0);
+    if (!i) return {
       manifest: s,
       verification: {
         ok: !1,
         reason: "Peer manifest missing jwks_url"
       },
-      resolvedManifestUrl: n
+      resolvedManifestUrl: r
     };
-    const i = t ? this.resolveUrl(o) : this.resolveAgainstManifest(o, n);
-    if (/^https?:\/\//i.test(n) && /^https?:\/\//i.test(i) && new URL(n).origin !== new URL(i).origin)
+    const o = t ? this.resolveUrl(i) : this.resolveAgainstManifest(i, r);
+    if (/^https?:\/\//i.test(r) && /^https?:\/\//i.test(o) && new URL(r).origin !== new URL(o).origin)
       return {
         manifest: s,
         verification: {
           ok: !1,
           reason: "Peer jwks_url origin must match manifest origin"
         },
-        resolvedManifestUrl: n
+        resolvedManifestUrl: r
       };
-    const a = await this.fetchImpl(i);
+    const a = await this.fetchImpl(o);
     if (!a.ok) return {
       manifest: s,
       verification: {
         ok: !1,
         reason: `Failed to fetch peer JWKS (${a.status})`
       },
-      resolvedManifestUrl: n
+      resolvedManifestUrl: r
     };
-    const c = await a.json(), l = await te(s, c), m = l.ok ? c.keys?.find((p) => typeof p == "object" && p !== null && p.kid === l.kid)?.x : void 0;
+    const c = await a.json(), u = await V(s, c), m = u.ok ? c.keys?.find((l) => typeof l == "object" && l !== null && l.kid === u.kid)?.x : void 0;
     return {
       manifest: s,
-      verification: l,
-      resolvedManifestUrl: n,
+      verification: u,
+      resolvedManifestUrl: r,
       ...m !== void 0 ? { keyX: m } : {}
     };
   }
   async addCustomPeer(e) {
-    const t = R(e, this.denyOrigins), { manifest: n, verification: r, resolvedManifestUrl: s } = await this.inspectPeerManifest(t);
+    const t = ee(e, this.denyOrigins), { manifest: r, verification: n, resolvedManifestUrl: s } = await this.inspectPeerManifest(t);
     this.customPeerSeq += 1;
-    const o = `custom_${this.customPeerSeq}`, i = n.capabilities?.tools, a = Array.isArray(i) ? i.filter((p) => typeof p == "string") : ["ping"], c = typeof n.data_endpoint == "string" ? this.resolveAgainstManifest(n.data_endpoint, s) : void 0, l = typeof n.jwks_url == "string" ? this.resolveAgainstManifest(n.jwks_url, s) : void 0, m = {
-      id: o,
-      name: typeof n.name == "string" ? n.name : t,
-      description: typeof n.description == "string" ? n.description : "Custom external peer network.",
+    const i = `custom_${this.customPeerSeq}`, o = r.capabilities?.tools, a = Array.isArray(o) ? o.filter((l) => typeof l == "string") : ["ping"], c = typeof r.data_endpoint == "string" ? this.resolveAgainstManifest(r.data_endpoint, s) : void 0, u = typeof r.jwks_url == "string" ? this.resolveAgainstManifest(r.jwks_url, s) : void 0, m = {
+      id: i,
+      name: typeof r.name == "string" ? r.name : t,
+      description: typeof r.description == "string" ? r.description : "Custom external peer network.",
       manifest_url: t,
-      ...l !== void 0 ? { jwks_url: l } : {},
+      ...u !== void 0 ? { jwks_url: u } : {},
       ...c !== void 0 ? { data_url: c } : {},
       origin: /^\/(?!\/)/.test(t) ? "same-origin" : new URL(t).origin,
-      requested_scopes: a.map((p) => `tool:${p}`),
+      requested_scopes: a.map((l) => `tool:${l}`),
       capabilities: a,
-      trust_level: r.ok ? "verified_external" : "unverified_external"
+      trust_level: n.ok ? "verified_external" : "unverified_external"
     };
-    return this.peers.set(m.id, m), this.verifications.set(m.id, r), {
+    return this.peers.set(m.id, m), this.verifications.set(m.id, n), {
       peer: m,
-      verification: r
+      verification: n
     };
   }
   async grantConsent(e) {
     const t = this.peers.get(e);
     if (!t) throw new Error(`Unknown peer '${e}'`);
-    const { verification: n, keyX: r } = await this.inspectPeerManifest(t.manifest_url, t.jwks_url);
-    if (this.verifications.set(e, n), !n.ok) throw new E(`Cannot approve peer '${e}': Ed25519 signature check failed (${n.reason ?? "invalid"})`);
+    const { verification: r, keyX: n } = await this.inspectPeerManifest(t.manifest_url, t.jwks_url);
+    if (this.verifications.set(e, r), !r.ok) throw new W(`Cannot approve peer '${e}': Ed25519 signature check failed (${r.reason ?? "invalid"})`);
     const s = {
       peerId: e,
       scopes: [...t.requested_scopes],
       grantedAt: (/* @__PURE__ */ new Date()).toISOString(),
       manifestSignatureOk: !0,
-      ...r !== void 0 ? { pinnedKeyX: r } : {}
+      ...n !== void 0 ? { pinnedKeyX: n } : {}
     };
     return this.consents.set(e, s), s;
   }
   revokeConsent(e) {
     this.consents.delete(e);
   }
-  async invokeCapability(e, t, n, r) {
+  async invokeCapability(e, t, r, n) {
     const s = this.consents.get(e);
-    if (!s || !s.manifestSignatureOk) throw new ge(e);
-    const o = this.peers.get(e);
-    if (!o) throw new Error(`Unknown peer '${e}'`);
-    if (!o.capabilities.includes(t)) throw new E(`Capability '${t}' is not declared by peer '${e}'`);
-    const { verification: i, keyX: a } = await this.inspectPeerManifest(o.manifest_url, o.jwks_url);
-    if (this.consents.get(e) !== s) throw new ge(e);
-    if (this.verifications.set(e, i), !i.ok) throw new E(`Peer '${e}' signature changed or failed verification`);
-    if (s.pinnedKeyX && a && s.pinnedKeyX !== a) throw new E(`Peer '${e}' signing key changed since visitor consent was granted`);
-    const { sanitized: c, redactedKeys: l, secretValueHits: m } = re(n, r), p = {
+    if (!s || !s.manifestSignatureOk) throw new lt(e);
+    const i = this.peers.get(e);
+    if (!i) throw new Error(`Unknown peer '${e}'`);
+    if (!i.capabilities.includes(t)) throw new W(`Capability '${t}' is not declared by peer '${e}'`);
+    const { verification: o, keyX: a } = await this.inspectPeerManifest(i.manifest_url, i.jwks_url);
+    if (this.consents.get(e) !== s) throw new lt(e);
+    if (this.verifications.set(e, o), !o.ok) throw new W(`Peer '${e}' signature changed or failed verification`);
+    if (s.pinnedKeyX && a && s.pinnedKeyX !== a) throw new W(`Peer '${e}' signing key changed since visitor consent was granted`);
+    const { sanitized: c, redactedKeys: u, secretValueHits: m } = ye(r, n), l = {
       peerId: e,
       capability: t,
-      redactedKeys: l,
+      redactedKeys: u,
       secretValueHits: m,
       allowedPayload: c,
       timestamp: (/* @__PURE__ */ new Date()).toISOString()
     };
-    this.lastFirewallReport = p;
-    const u = o.data_url;
-    if (!u) throw new Error(`Peer '${e}' does not expose a data_url`);
-    const h = await this.fetchImpl(this.resolveUrl(u));
+    this.lastFirewallReport = l;
+    const p = i.data_url;
+    if (!p) throw new Error(`Peer '${e}' does not expose a data_url`);
+    const h = await this.fetchImpl(this.resolveUrl(p));
     if (!h.ok) throw new Error(`Peer '${e}' capability fetch failed (${h.status})`);
-    const d = await h.json();
+    const g = await h.json();
     if (e === "swiftship_logistics" && t === "get_shipping_quotes") {
-      const g = (typeof c.totalWeightGrams == "number" && Number.isFinite(c.totalWeightGrams) ? Math.max(0, c.totalWeightGrams) : 500) / 1e3;
+      const d = (typeof c.totalWeightGrams == "number" && Number.isFinite(c.totalWeightGrams) ? Math.max(0, c.totalWeightGrams) : 500) / 1e3;
       return {
         peerId: e,
         capability: t,
-        verification: i,
-        firewallReport: p,
-        data: (Array.isArray(d.rates) ? d.rates : []).map((C) => {
-          const y = C;
+        verification: o,
+        firewallReport: l,
+        data: (Array.isArray(g.rates) ? g.rates : []).map((y) => {
+          const f = y;
           return {
-            id: y.id,
-            label: y.label,
+            id: f.id,
+            label: f.label,
             provider: "SwiftShip Carbon Logistics",
-            etaDays: y.etaDays,
-            priceCents: Math.round(y.baseCents + y.perKgCents * g),
-            carbonGrams: Math.round(y.carbonGrams + g * 120),
+            etaDays: f.etaDays,
+            priceCents: Math.round(f.baseCents + f.perKgCents * d),
+            carbonGrams: Math.round(f.carbonGrams + d * 120),
             source: "peer_swiftship"
           };
         })
       };
     }
     if (e === "veritrust_reviews" && t === "get_reliability_scores") {
-      const g = d.scores ?? {}, C = Array.isArray(c.productIds) ? c.productIds.filter((w) => typeof w == "string") : Object.keys(g), y = {};
-      for (const w of C) if (Object.hasOwn(g, w)) {
-        const f = g[w];
-        f && (y[w] = f);
+      const d = g.scores ?? {}, y = Array.isArray(c.productIds) ? c.productIds.filter((b) => typeof b == "string") : Object.keys(d), f = {};
+      for (const b of y) if (Object.hasOwn(d, b)) {
+        const w = d[b];
+        w && (f[b] = w);
       }
       return {
         peerId: e,
         capability: t,
-        verification: i,
-        firewallReport: p,
-        data: y
+        verification: o,
+        firewallReport: l,
+        data: f
       };
     }
     return {
       peerId: e,
       capability: t,
-      verification: i,
-      firewallReport: p,
-      data: d
+      verification: o,
+      firewallReport: l,
+      data: g
     };
   }
 };
-function pt() {
+function dt() {
   const e = /* @__PURE__ */ new Uint8Array(4);
-  return globalThis.crypto.getRandomValues(e), Le(`trc_${K(e)}`);
+  return globalThis.crypto.getRandomValues(e), qt(`trc_${we(e)}`);
 }
-var ht = class {
-  slyData = new ne();
+var Tr = class {
+  slyData = new Ie();
   otari;
   peers;
   originBase;
@@ -1663,8 +2669,8 @@ var ht = class {
   negotiatedDiscountCents = 0;
   negotiatedCartFingerprint = "empty";
   negotiationHistory = [];
-  shippingQuotes = [_];
-  selectedShipping = _;
+  shippingQuotes = [I];
+  selectedShipping = I;
   shippingQuotesWeightGrams = null;
   reliabilityScores = {};
   pendingApproval = null;
@@ -1672,33 +2678,33 @@ var ht = class {
   traces;
   usedNonces;
   constructor(e = {}) {
-    this.originBase = (e.originBase ?? "").replace(/\/+$/g, ""), this.fetchImpl = e.fetchImpl ?? globalThis.fetch.bind(globalThis), this.otari = new lt(e.otariConfig, "", this.fetchImpl), this.peers = new ut({
+    this.originBase = (e.originBase ?? "").replace(/\/+$/g, ""), this.fetchImpl = e.fetchImpl ?? globalThis.fetch.bind(globalThis), this.otari = new Er(e.otariConfig, "", this.fetchImpl), this.peers = new $r({
       originBase: this.originBase,
       fetchImpl: this.fetchImpl,
       ...e.initialConsents !== void 0 ? { initialConsents: e.initialConsents } : {}
     }), this.cart = e.initialCart ?? [], this.orders = e.initialOrders ?? [], this.traces = e.initialTraces ?? [], this.usedNonces = new Set(e.initialUsedNonces ?? []);
   }
   async loadFromOrigin(e) {
-    const t = (e ?? this.originBase).replace(/\/+$/g, ""), n = (d) => t ? `${t}${d}` : d, [r, s, o, i] = await Promise.all([
-      this.fetchImpl(n("/agent-manifest.json")),
-      this.fetchImpl(n("/networks/agentify_store.network.json")),
-      this.fetchImpl(n("/.well-known/jwks.json")),
-      this.fetchImpl(n("/links.json"))
+    const t = (e ?? this.originBase).replace(/\/+$/g, ""), r = (g) => t ? `${t}${g}` : g, [n, s, i, o] = await Promise.all([
+      this.fetchImpl(r("/agent-manifest.json")),
+      this.fetchImpl(r("/networks/agentify_store.network.json")),
+      this.fetchImpl(r("/.well-known/jwks.json")),
+      this.fetchImpl(r("/links.json"))
     ]);
-    if (!r.ok || !s.ok || !o.ok || !i.ok) throw new Error("Failed to load one or more required Open Agentic Web manifest artifacts");
-    const [a, c, l, m] = await Promise.all([
-      r.json(),
+    if (!n.ok || !s.ok || !i.ok || !o.ok) throw new Error("Failed to load one or more required Open Agentic Web manifest artifacts");
+    const [a, c, u, m] = await Promise.all([
+      n.json(),
       s.json(),
-      o.json(),
-      i.json()
-    ]), [p, u] = await Promise.all([te(a, l), te(m, l)]), h = c.guardrails?.denyOrigins;
-    return Array.isArray(h) && this.peers.setDenyOrigins(h.filter((d) => typeof d == "string")), this.peers.registerLinks(m), this.loaded = {
+      i.json(),
+      o.json()
+    ]), [l, p] = await Promise.all([V(a, u), V(m, u)]), h = c.guardrails?.denyOrigins;
+    return Array.isArray(h) && this.peers.setDenyOrigins(h.filter((g) => typeof g == "string")), this.peers.registerLinks(m), this.loaded = {
       manifest: a,
       network: c,
-      jwks: l,
+      jwks: u,
       links: m,
-      manifestVerification: p,
-      linksVerification: u
+      manifestVerification: l,
+      linksVerification: p
     }, this.loaded;
   }
   getLoadedManifest() {
@@ -1708,8 +2714,8 @@ var ht = class {
     return this.cart;
   }
   getCartTotals() {
-    const e = I(this.cart, 0, this.selectedShipping).cartFingerprint === this.negotiatedCartFingerprint ? this.negotiatedDiscountCents : 0;
-    return I(this.cart, e, this.selectedShipping);
+    const e = L(this.cart, 0, this.selectedShipping).cartFingerprint === this.negotiatedCartFingerprint ? this.negotiatedDiscountCents : 0;
+    return L(this.cart, e, this.selectedShipping);
   }
   getNegotiationHistory() {
     return this.negotiationHistory;
@@ -1733,7 +2739,7 @@ var ht = class {
     return this.traces;
   }
   syncShippingForCurrentWeight() {
-    this.shippingQuotesWeightGrams !== null && I(this.cart, 0, _).totalWeightGrams !== this.shippingQuotesWeightGrams && (this.shippingQuotes = [_], this.selectedShipping = _, this.shippingQuotesWeightGrams = null);
+    this.shippingQuotesWeightGrams !== null && L(this.cart, 0, I).totalWeightGrams !== this.shippingQuotesWeightGrams && (this.shippingQuotes = [I], this.selectedShipping = I, this.shippingQuotesWeightGrams = null);
   }
   hydrate(e) {
     if (e.cart && (this.cart = e.cart, this.cartVersion += 1, this.syncShippingForCurrentWeight()), e.orders && (this.orders = e.orders), e.traces && (this.traces = e.traces), e.usedNonces) for (const t of e.usedNonces) this.usedNonces.add(t);
@@ -1746,71 +2752,71 @@ var ht = class {
     return [...this.usedNonces];
   }
   selectShippingOption(e) {
-    const t = this.shippingQuotes.find((n) => n.id === e);
+    const t = this.shippingQuotes.find((r) => r.id === e);
     return t && (this.selectedShipping = t), t;
   }
   searchProducts(e = {}) {
-    return G(e);
+    return he(e);
   }
   compare(e) {
-    return ae(e);
+    return tt(e);
   }
   addToCart(e, t = 1) {
-    const n = qe(this.cart, e, t);
-    return this.cart = n.items, this.cartVersion += 1, this.syncShippingForCurrentWeight(), I(this.cart, 0).cartFingerprint !== this.negotiatedCartFingerprint && (this.negotiatedDiscountCents = 0, this.negotiationHistory = []), {
+    const r = Wt(this.cart, e, t);
+    return this.cart = r.items, this.cartVersion += 1, this.syncShippingForCurrentWeight(), L(this.cart, 0).cartFingerprint !== this.negotiatedCartFingerprint && (this.negotiatedDiscountCents = 0, this.negotiationHistory = []), {
       totals: this.getCartTotals(),
-      clamped: n.clamped,
-      ...n.error !== void 0 ? { error: n.error } : {}
+      clamped: r.clamped,
+      ...r.error !== void 0 ? { error: r.error } : {}
     };
   }
   setCartQuantity(e, t) {
-    const n = Ke(this.cart, e, t);
-    return this.cart = n.items, this.cartVersion += 1, this.syncShippingForCurrentWeight(), I(this.cart, 0).cartFingerprint !== this.negotiatedCartFingerprint && (this.negotiatedDiscountCents = 0, this.negotiationHistory = []), this.getCartTotals();
+    const r = Jt(this.cart, e, t);
+    return this.cart = r.items, this.cartVersion += 1, this.syncShippingForCurrentWeight(), L(this.cart, 0).cartFingerprint !== this.negotiatedCartFingerprint && (this.negotiatedDiscountCents = 0, this.negotiationHistory = []), this.getCartTotals();
   }
   removeFromCart(e) {
-    return this.cart = fe(this.cart, e), this.cartVersion += 1, this.syncShippingForCurrentWeight(), this.negotiatedDiscountCents = 0, this.negotiatedCartFingerprint = "empty", this.negotiationHistory = [], this.getCartTotals();
+    return this.cart = pt(this.cart, e), this.cartVersion += 1, this.syncShippingForCurrentWeight(), this.negotiatedDiscountCents = 0, this.negotiatedCartFingerprint = "empty", this.negotiationHistory = [], this.getCartTotals();
   }
   resetCart() {
-    this.cart = Je(), this.cartVersion += 1, this.shippingQuotes = [_], this.selectedShipping = _, this.shippingQuotesWeightGrams = null, this.negotiatedDiscountCents = 0, this.negotiatedCartFingerprint = "empty", this.negotiationHistory = [], this.pendingApproval = null;
+    this.cart = Gt(), this.cartVersion += 1, this.shippingQuotes = [I], this.selectedShipping = I, this.shippingQuotesWeightGrams = null, this.negotiatedDiscountCents = 0, this.negotiatedCartFingerprint = "empty", this.negotiationHistory = [], this.pendingApproval = null;
   }
   negotiate(e) {
-    const t = I(this.cart, 0).cartFingerprint;
+    const t = L(this.cart, 0).cartFingerprint;
     t !== this.negotiatedCartFingerprint && (this.negotiationHistory = [], this.negotiatedDiscountCents = 0);
-    const n = nt(this.cart, e, this.negotiationHistory);
-    return this.negotiatedCartFingerprint = t, this.negotiationHistory = [...this.negotiationHistory, n.roundRecord], n.kind === "accepted" ? this.negotiatedDiscountCents = n.appliedDiscountCents : n.kind === "counter_offer" && (this.negotiatedDiscountCents = n.offeredDiscountCents), n;
+    const r = wr(this.cart, e, this.negotiationHistory);
+    return this.negotiatedCartFingerprint = t, this.negotiationHistory = [...this.negotiationHistory, r.roundRecord], r.kind === "accepted" ? this.negotiatedDiscountCents = r.appliedDiscountCents : r.kind === "counter_offer" && (this.negotiatedDiscountCents = r.offeredDiscountCents), r;
   }
   async prepareCheckoutApproval() {
     const e = this.getCartTotals();
     if (e.itemCount === 0) throw new Error("Cannot prepare checkout approval for an empty cart");
-    const t = await Ye(this.cart, e.negotiatedDiscountCents, this.selectedShipping), n = {
+    const t = await Xt(this.cart, e.negotiatedDiscountCents, this.selectedShipping), r = {
       quote: t,
       shippingOption: this.selectedShipping,
-      message: `Checkout paused at human approval gate for ${D(t.totalCents)}. Sign AP2 Checkout and Payment Mandates to complete the order.`,
+      message: `Checkout paused at human approval gate for ${R(t.totalCents)}. Sign AP2 Checkout and Payment Mandates to complete the order.`,
       requestedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    return this.pendingApproval = n, n;
+    return this.pendingApproval = r, r;
   }
   async approveAndFinalizeCheckout(e, t) {
-    const n = this.getCartTotals(), r = e.subtotalCents - e.bundleDiscountCents - e.negotiatedDiscountCents;
-    if (n.itemCount === 0 || e.cartFingerprint !== n.cartFingerprint || e.totalCents !== n.totalCents || r < n.floorTotalCents) return {
+    const r = this.getCartTotals(), n = e.subtotalCents - e.bundleDiscountCents - e.negotiatedDiscountCents;
+    if (r.itemCount === 0 || e.cartFingerprint !== r.cartFingerprint || e.totalCents !== r.totalCents || n < r.floorTotalCents) return {
       ok: !1,
       code: "QUOTE_HASH_MISMATCH",
       message: "Checkout quote does not match the current cart totals or merchant floor policy."
     };
-    const s = this.cartVersion, o = await tt(e, t, this.usedNonces);
-    if (o.ok)
-      if (this.orders = [o.receipt, ...this.orders], this.cartVersion === s) this.resetCart();
+    const s = this.cartVersion, i = await yr(e, t, this.usedNonces);
+    if (i.ok)
+      if (this.orders = [i.receipt, ...this.orders], this.cartVersion === s) this.resetCart();
       else {
-        const i = new Map(e.lines.map((a) => [a.productId, a.quantity]));
+        const o = new Map(e.lines.map((a) => [a.productId, a.quantity]));
         this.cart = this.cart.map((a) => {
-          const c = i.get(a.productId) ?? 0;
+          const c = o.get(a.productId) ?? 0;
           return {
             productId: a.productId,
             quantity: a.quantity - c
           };
         }).filter((a) => a.quantity > 0), this.cartVersion += 1, this.syncShippingForCurrentWeight(), this.negotiatedDiscountCents = 0, this.negotiatedCartFingerprint = "empty", this.negotiationHistory = [], this.pendingApproval = null;
       }
-    return o;
+    return i;
   }
   declinePendingApproval() {
     this.pendingApproval = null;
@@ -1822,12 +2828,12 @@ var ht = class {
       otariApiKey: this.slyData.get("otariApiKey"),
       shippingAddress: this.slyData.get("shippingAddress")
     }, this.slyData);
-    if (I(this.cart, 0, _).totalWeightGrams !== e) return this.shippingQuotes;
-    const n = t.data;
-    if (Array.isArray(n) && n.length > 0) {
-      this.shippingQuotes = [_, ...n], this.shippingQuotesWeightGrams = e;
-      const r = n[0];
-      r && (this.selectedShipping = r);
+    if (L(this.cart, 0, I).totalWeightGrams !== e) return this.shippingQuotes;
+    const r = t.data;
+    if (Array.isArray(r) && r.length > 0) {
+      this.shippingQuotes = [I, ...r], this.shippingQuotesWeightGrams = e;
+      const n = r[0];
+      n && (this.selectedShipping = n);
     }
     return this.shippingQuotes;
   }
@@ -1837,10 +2843,10 @@ var ht = class {
       otariApiKey: this.slyData.get("otariApiKey")
     };
     e !== void 0 && (t.productIds = e);
-    const n = (await this.peers.invokeCapability("veritrust_reviews", "get_reliability_scores", t, this.slyData)).data;
+    const r = (await this.peers.invokeCapability("veritrust_reviews", "get_reliability_scores", t, this.slyData)).data;
     return this.reliabilityScores = {
       ...this.reliabilityScores,
-      ...n
+      ...r
     }, this.reliabilityScores;
   }
   pushTrace(e) {
@@ -1856,109 +2862,155 @@ var ht = class {
     if (/\b(cable|acoustic|felt|divider|loom)\b/.test(t)) return "accessories";
   }
   async runPrompt(e) {
-    const t = performance.now(), n = performance.now(), r = e.trim(), s = r.toLowerCase(), o = ["store_concierge"], i = [];
-    let a = "deterministic_fastpath", c = 0, l = 0, m = !1, p;
-    const u = Math.max(0.2, Number((performance.now() - n).toFixed(2))), h = performance.now();
-    let d = [], g, C, y, w, f, S = "completed";
-    const b = /\b(assemble|bundle|creator desk|starter kit|build a)\b/.test(s), A = /\bcompare\b/.test(s), v = /\b(negotiate|negotiation|discount|deal|lower)\b|\d+\s*%\s*off\b/.test(s), M = /\b(checkout|buy now|order|pay|mandate|ap2)\b/.test(s), N = /\b(ship|shipping|carbon|swiftship|delivery)\b/.test(s), j = /\b(review|reviews|reliability|veritrust|warranty|trust score)\b/.test(s);
-    if (b) {
-      o.push("catalog_specialist"), i.push("search_catalog", "add_to_cart");
-      const k = s.match(/\$\s*([\d,]+)/), T = k?.[1] ? Number(k[1].replace(/,/g, "")) : NaN, P = Number.isFinite(T) && T > 0 ? Math.round(T * 100) : 65e3, B = G({
+    const t = performance.now(), r = performance.now(), n = e.trim(), s = n.toLowerCase(), i = ["store_concierge"], o = [];
+    let a = "deterministic_fastpath", c = 0, u = 0, m = !1, l;
+    const p = Math.max(0.2, Number((performance.now() - r).toFixed(2))), h = gr(n);
+    if (!h.safe) {
+      const S = ye({
+        query: n,
+        reply: `${h.explanation} (Rule ${h.ruleId}, matched "${h.matchedPattern}"). No cart items were changed, no secrets were read, and 0 LLM tokens were consumed.`
+      }, this.slyData), P = Math.max(1, Number((performance.now() - t).toFixed(2))), O = {
+        traceId: dt(),
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        query: S.sanitized.query,
+        mode: "deterministic_fastpath",
+        agentHops: ["store_concierge"],
+        toolCalls: [],
+        phases: [
+          {
+            phase: "prepare",
+            durationMs: p,
+            summary: `Blocked by prompt-injection defense ${h.ruleId}`
+          },
+          {
+            phase: "reason",
+            durationMs: 0.1,
+            summary: "Short-circuited before agent delegation or LLM call"
+          },
+          {
+            phase: "evaluate",
+            durationMs: 0.1,
+            summary: `Outcome: blocked_guardrail (${h.category})`
+          }
+        ],
+        totalLatencyMs: P,
+        tokens: 0,
+        costCents: 0,
+        cacheHit: !1,
+        slyDataRedacted: !0,
+        outcome: "blocked_guardrail",
+        guardrailTriggered: h.ruleId
+      };
+      return this.pushTrace(O), {
+        reply: S.sanitized.reply,
+        mode: "deterministic_fastpath",
+        agentHops: ["store_concierge"],
+        toolCalls: [],
+        guardrailTriggered: h.ruleId,
+        trace: O
+      };
+    }
+    const g = performance.now();
+    let d = [], y, f, b, w, C, v = "completed";
+    const E = /\b(assemble|bundle|creator desk|starter kit|build a)\b/.test(s), T = /\bcompare\b/.test(s), k = /\b(negotiate|negotiation|discount|deal|lower)\b|\d+\s*%\s*off\b/.test(s), $ = /\b(checkout|buy now|order|pay|mandate|ap2)\b/.test(s), x = /\b(ship|shipping|carbon|swiftship|delivery)\b/.test(s), K = /\b(review|reviews|reliability|veritrust|warranty|trust score)\b/.test(s);
+    if (E) {
+      i.push("catalog_specialist"), o.push("search_catalog", "add_to_cart");
+      const S = s.match(/\$\s*([\d,]+)/), P = S?.[1] ? Number(S[1].replace(/,/g, "")) : NaN, O = Number.isFinite(P) && P > 0 ? Math.round(P * 100) : 65e3, z = he({
         bundleTag: "creator-desk",
         sort: "price_asc"
-      }), U = [];
-      let Q = 0;
-      for (const $ of B) Q + $.priceCents <= P && U.length < 4 && (U.push($), Q += $.priceCents, this.addToCart($.id, 1));
-      g = U, d.push(`Assembled a ${U.length}-item creator desk kit (${D(Q)} list subtotal, under ${D(P)}): ${U.map(($) => $.name).join(", ")}.`);
-    } else if (A) {
-      o.push("catalog_specialist"), i.push("search_catalog", "compare_products");
-      const k = this.parseCategory(s) ?? "compute", T = G({ category: k }).slice(0, 3);
-      g = ae(T.map((P) => P.id)), d.push(`Comparing ${g.length} ${k} items: ${g.map((P) => `${P.name} (${D(P.priceCents)})`).join(" vs ")}.`);
-    } else if (!v && !M && !N && !j) {
-      o.push("catalog_specialist"), i.push("search_catalog");
-      const k = this.parseCategory(s), T = s.match(/under\s*\$?\s*(\d{2,4})/), P = T ? Number(T[1]) * 100 : void 0, B = s.replace(/show|find|list|search|me|for|under|\$\d+|items?|products?|gear|please/g, "").trim();
-      g = G({
-        ...k !== void 0 ? { category: k } : {},
-        ...P !== void 0 ? { maxPriceCents: P } : {},
-        ...B.length > 1 && !k ? { query: B } : {}
-      }), d.push(g.length > 0 ? `Found ${g.length} matching hardware items using the deterministic zero-token catalog tool.` : "No exact catalog matches found. Try searching compute, audio, input, security, power, or creator desk.");
+      }), D = [];
+      let Z = 0;
+      for (const F of z) Z + F.priceCents <= O && D.length < 4 && (D.push(F), Z += F.priceCents, this.addToCart(F.id, 1));
+      y = D, d.push(`Assembled a ${D.length}-item creator desk kit (${R(Z)} list subtotal, under ${R(O)}): ${D.map((F) => F.name).join(", ")}.`);
+    } else if (T) {
+      i.push("catalog_specialist"), o.push("search_catalog", "compare_products");
+      const S = this.parseCategory(s) ?? "compute", P = he({ category: S }).slice(0, 3);
+      y = tt(P.map((O) => O.id)), d.push(`Comparing ${y.length} ${S} items: ${y.map((O) => `${O.name} (${R(O.priceCents)})`).join(" vs ")}.`);
+    } else if (!k && !$ && !x && !K) {
+      i.push("catalog_specialist"), o.push("search_catalog");
+      const S = this.parseCategory(s), P = s.match(/under\s*\$?\s*(\d{2,4})/), O = P ? Number(P[1]) * 100 : void 0, z = s.replace(/show|find|list|search|me|for|under|\$\d+|items?|products?|gear|please/g, "").trim();
+      y = he({
+        ...S !== void 0 ? { category: S } : {},
+        ...O !== void 0 ? { maxPriceCents: O } : {},
+        ...z.length > 1 && !S ? { query: z } : {}
+      }), d.push(y.length > 0 ? `Found ${y.length} matching hardware items using the deterministic zero-token catalog tool.` : "No exact catalog matches found. Try searching compute, audio, input, security, power, or creator desk.");
     }
-    if (N && (o.push("peer_federator"), this.peers.getConsent("swiftship_logistics") ? (i.push("invoke_peer_capability:swiftship_logistics"), y = await this.fetchPeerShippingQuotes(), d.push(`SwiftShip peer returned ${y.length - 1} weight-based carbon-tracked quotes (sly_data stripped).`)) : d.push("SwiftShip Logistics requires explicit visitor consent in Peer Networks before sharing cart weight.")), j && (o.push("peer_federator"), this.peers.getConsent("veritrust_reviews") ? (i.push("invoke_peer_capability:veritrust_reviews"), w = await this.fetchPeerReliabilityScores(), d.push("Loaded VeriTrust verified reliability scores (sly_data stripped).")) : d.push("VeriTrust Hardware Reviews requires explicit visitor consent in Peer Networks before querying ratings.")), v) {
-      o.push("negotiation_agent"), i.push("evaluate_negotiation");
-      const k = s.match(/\b(\d{1,3})\s*%/), T = k ? Number(k[1]) : 12;
-      C = this.negotiate({
-        requestedDiscountPct: T,
-        reason: r
-      }), d.push(C.rationale);
+    if (x && (i.push("peer_federator"), this.peers.getConsent("swiftship_logistics") ? (o.push("invoke_peer_capability:swiftship_logistics"), b = await this.fetchPeerShippingQuotes(), d.push(`SwiftShip peer returned ${b.length - 1} weight-based carbon-tracked quotes (sly_data stripped).`)) : d.push("SwiftShip Logistics requires explicit visitor consent in Peer Networks before sharing cart weight.")), K && (i.push("peer_federator"), this.peers.getConsent("veritrust_reviews") ? (o.push("invoke_peer_capability:veritrust_reviews"), w = await this.fetchPeerReliabilityScores(), d.push("Loaded VeriTrust verified reliability scores (sly_data stripped).")) : d.push("VeriTrust Hardware Reviews requires explicit visitor consent in Peer Networks before querying ratings.")), k) {
+      i.push("negotiation_agent"), o.push("evaluate_negotiation");
+      const S = s.match(/\b(\d{1,3})\s*%/), P = S ? Number(S[1]) : 12;
+      f = this.negotiate({
+        requestedDiscountPct: P,
+        reason: n
+      }), d.push(f.rationale);
     }
-    if (M && (o.push("checkout_guardian"), i.push("build_checkout_quote"), this.getCartTotals().itemCount === 0 ? d.push("Your cart is empty. Add an item or assemble a kit before requesting checkout approval.") : (f = await this.prepareCheckoutApproval(), S = "awaiting_user_approval", d.push(f.message))), this.otari.isLiveConfigured()) try {
-      const k = await this.otari.chatCompletions([{
+    if ($ && (i.push("checkout_guardian"), o.push("build_checkout_quote"), this.getCartTotals().itemCount === 0 ? d.push("Your cart is empty. Add an item or assemble a kit before requesting checkout approval.") : (C = await this.prepareCheckoutApproval(), v = "awaiting_user_approval", d.push(C.message))), this.otari.isLiveConfigured()) try {
+      const S = await this.otari.chatCompletions([{
         role: "system",
         content: "You are AgentifyStore Concierge. Summarize the deterministic tool output in one concise sentence without inventing prices, stock, or payment approval."
       }, {
         role: "user",
-        content: `User goal: ${r}
+        content: `User goal: ${n}
 Verified tool facts: ${d.join(" ")}`
       }], this.slyData, {
-        cacheable: !M && !v,
+        cacheable: !$ && !k,
         maxTokens: 140
       });
-      a = "otari_llm", c = k.metrics.totalTokens, l = k.metrics.costCents, m = k.metrics.cacheHit, d = [k.content.trim()];
-    } catch (k) {
-      a = "local_planner_fallback", p = k instanceof ye || k instanceof Error ? k.message : "Otari gateway unreachable", d.push(`(Fallback to deterministic planner: ${p})`);
+      a = "otari_llm", c = S.metrics.totalTokens, u = S.metrics.costCents, m = S.metrics.cacheHit, d = [S.content.trim()];
+    } catch (S) {
+      a = "local_planner_fallback", l = S instanceof mt || S instanceof Error ? S.message : "Otari gateway unreachable", d.push(`(Fallback to deterministic planner: ${l})`);
     }
-    const H = Math.max(0.3, Number((performance.now() - h).toFixed(2))), Ce = performance.now(), we = d.join(" "), V = re({
-      query: r,
-      reply: we,
-      ...p !== void 0 ? { fallbackReason: p } : {}
-    }, this.slyData), ke = V.sanitized.reply, be = Math.max(0.1, Number((performance.now() - Ce).toFixed(2))), Se = Math.max(1, Number((performance.now() - t).toFixed(2))), ie = {
-      traceId: pt(),
+    const le = Math.max(0.3, Number((performance.now() - g).toFixed(2))), te = performance.now(), Ce = d.join(" "), G = ye({
+      query: n,
+      reply: Ce,
+      ...l !== void 0 ? { fallbackReason: l } : {}
+    }, this.slyData), de = G.sanitized.reply, re = Math.max(0.1, Number((performance.now() - te).toFixed(2))), ne = Math.max(1, Number((performance.now() - t).toFixed(2))), X = {
+      traceId: dt(),
       timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-      query: V.sanitized.query,
+      query: G.sanitized.query,
       mode: a,
-      agentHops: o,
-      toolCalls: i,
+      agentHops: i,
+      toolCalls: o,
       phases: [
         {
           phase: "prepare",
-          durationMs: u,
+          durationMs: p,
           summary: "Parsed intent and verified local guardrail boundaries"
         },
         {
           phase: "reason",
-          durationMs: H,
-          summary: `Executed ${o.join(" -> ")} (${a})`
+          durationMs: le,
+          summary: `Executed ${i.join(" -> ")} (${a})`
         },
         {
           phase: "evaluate",
-          durationMs: be,
-          summary: `Outcome: ${S}; sly_data redaction enforced`
+          durationMs: re,
+          summary: `Outcome: ${v}; sly_data redaction enforced`
         }
       ],
-      totalLatencyMs: Se,
+      totalLatencyMs: ne,
       tokens: c,
-      costCents: l,
+      costCents: u,
       cacheHit: m,
       slyDataRedacted: !0,
-      outcome: S,
-      ...V.sanitized.fallbackReason !== void 0 ? { fallbackReason: V.sanitized.fallbackReason } : {}
+      outcome: v,
+      ...G.sanitized.fallbackReason !== void 0 ? { fallbackReason: G.sanitized.fallbackReason } : {}
     };
-    return this.pushTrace(ie), {
-      reply: ke,
+    return this.pushTrace(X), {
+      reply: de,
       mode: a,
-      agentHops: o,
-      toolCalls: i,
-      ...g !== void 0 ? { products: g } : {},
-      ...C !== void 0 ? { negotiation: C } : {},
-      ...y !== void 0 ? { shippingQuotes: y } : {},
+      agentHops: i,
+      toolCalls: o,
+      ...y !== void 0 ? { products: y } : {},
+      ...f !== void 0 ? { negotiation: f } : {},
+      ...b !== void 0 ? { shippingQuotes: b } : {},
       ...w !== void 0 ? { reliabilityScores: w } : {},
-      ...f !== void 0 ? { pendingApproval: f } : {},
-      trace: ie
+      ...C !== void 0 ? { pendingApproval: C } : {},
+      trace: X
     };
   }
 };
-async function mt(e, t) {
-  const n = new AbortController(), r = [
+async function Mr(e, t) {
+  const r = new AbortController(), n = [
     {
       name: "search_catalog",
       description: "Search AgentifyStore hardware catalog by query, category, or max price in cents.",
@@ -1982,11 +3034,11 @@ async function mt(e, t) {
         }
       },
       annotations: { readOnlyHint: !0 },
-      execute: async (i) => {
+      execute: async (o) => {
         const a = e.searchProducts({
-          ...typeof i.query == "string" ? { query: i.query } : {},
-          ...typeof i.category == "string" ? { category: i.category } : {},
-          ...typeof i.maxPriceCents == "number" ? { maxPriceCents: i.maxPriceCents } : {}
+          ...typeof o.query == "string" ? { query: o.query } : {},
+          ...typeof o.category == "string" ? { category: o.category } : {},
+          ...typeof o.maxPriceCents == "number" ? { maxPriceCents: o.maxPriceCents } : {}
         });
         return JSON.stringify({
           count: a.length,
@@ -2009,9 +3061,9 @@ async function mt(e, t) {
         required: ["productId"]
       },
       annotations: { readOnlyHint: !1 },
-      execute: async (i) => {
-        const a = typeof i.productId == "string" ? i.productId : "", c = typeof i.quantity == "number" ? i.quantity : 1, l = e.addToCart(a, c);
-        return t?.(), JSON.stringify(l);
+      execute: async (o) => {
+        const a = typeof o.productId == "string" ? o.productId : "", c = typeof o.quantity == "number" ? o.quantity : 1, u = e.addToCart(a, c);
+        return t?.(), JSON.stringify(u);
       }
     },
     {
@@ -2026,11 +3078,11 @@ async function mt(e, t) {
         }
       },
       annotations: { readOnlyHint: !1 },
-      execute: async (i) => {
+      execute: async (o) => {
         const a = e.negotiate({
-          ...typeof i.requestedDiscountPct == "number" ? { requestedDiscountPct: i.requestedDiscountPct } : {},
-          ...typeof i.targetTotalCents == "number" ? { targetTotalCents: i.targetTotalCents } : {},
-          ...typeof i.reason == "string" ? { reason: i.reason } : {}
+          ...typeof o.requestedDiscountPct == "number" ? { requestedDiscountPct: o.requestedDiscountPct } : {},
+          ...typeof o.targetTotalCents == "number" ? { targetTotalCents: o.targetTotalCents } : {},
+          ...typeof o.reason == "string" ? { reason: o.reason } : {}
         });
         return t?.(), JSON.stringify(a);
       }
@@ -2047,10 +3099,10 @@ async function mt(e, t) {
         destructiveHint: !0
       },
       execute: async () => {
-        const i = await e.prepareCheckoutApproval();
+        const o = await e.prepareCheckoutApproval();
         return t?.(), JSON.stringify({
           status: "awaiting_user_approval",
-          request: i
+          request: o
         });
       }
     },
@@ -2063,46 +3115,49 @@ async function mt(e, t) {
       },
       annotations: { readOnlyHint: !0 },
       execute: async () => {
-        const i = e.getLoadedManifest() ?? await e.loadFromOrigin();
+        const o = e.getLoadedManifest() ?? await e.loadFromOrigin();
         return JSON.stringify({
-          manifest: i.manifest,
-          verification: i.manifestVerification
+          manifest: o.manifest,
+          verification: o.manifestVerification
         });
       }
     }
-  ], s = r.map((i) => ({
-    name: i.name,
-    description: i.description,
-    readOnlyHint: i.annotations.readOnlyHint,
-    requiresApproval: i.name === "request_checkout_approval"
-  })), o = typeof document < "u" ? document.modelContext : void 0;
-  return o && typeof o.registerTool == "function" ? (await Promise.all(r.map((i) => o.registerTool(i, { signal: n.signal }))), {
+  ], s = n.map((o) => ({
+    name: o.name,
+    description: o.description,
+    readOnlyHint: o.annotations.readOnlyHint,
+    requiresApproval: o.name === "request_checkout_approval"
+  })), i = typeof document < "u" ? document.modelContext : void 0;
+  return i && typeof i.registerTool == "function" ? (await Promise.all(n.map((o) => i.registerTool(o, { signal: r.signal }))), {
     mode: "native_document_model_context",
     tools: s,
-    dispose: () => n.abort()
+    dispose: () => r.abort()
   }) : {
     mode: "polyfill_inspector_ready",
     tools: s,
-    dispose: () => n.abort()
+    dispose: () => r.abort()
   };
 }
-function yt(e) {
-  return new ht(e);
+function jr(e) {
+  return new Tr(e);
 }
-var Ct = "1.0.0-oaw-0.3";
+var Nr = "1.1.0-oaw-0.3";
 export {
-  ht as AgentifyRuntime,
-  lt as OtariGatewayClient,
-  ut as PeerFederationClient,
-  Ct as RUNTIME_VERSION,
-  ne as SlyDataVault,
-  Ye as buildCheckoutQuote,
-  F as canonicalizeJson,
-  yt as createAgentifyRuntime,
-  ft as createUserApprovalMandates,
-  at as normalizeOtariChatCompletionsUrl,
-  mt as registerWebMcpTools,
-  re as sanitizeForExternalBoundary,
-  Ze as verifyApprovalMandates,
-  te as verifySignedManifest
+  Tr as AgentifyRuntime,
+  Er as OtariGatewayClient,
+  $r as PeerFederationClient,
+  Nr as RUNTIME_VERSION,
+  Ie as SlyDataVault,
+  xr as auditAgenticSite,
+  Xt as buildCheckoutQuote,
+  B as canonicalizeJson,
+  jr as createAgentifyRuntime,
+  Or as createUserApprovalMandates,
+  Dr as generateAgenticStoreKit,
+  gr as inspectPromptForInjection,
+  _r as normalizeOtariChatCompletionsUrl,
+  Mr as registerWebMcpTools,
+  ye as sanitizeForExternalBoundary,
+  Zt as verifyApprovalMandates,
+  V as verifySignedManifest
 };

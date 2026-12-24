@@ -13,9 +13,12 @@ Built for the **Open Agentic Web Challenge** (MIT License).
 │  │  React 19 + Tailwind CSS v4 Workbench                       │  │
 │  │  - Hardware Catalog (12 SKUs, custom SVG plates, WebMCP)    │  │
 │  │  - Neuro SAN Agent Concierge (zero-token fast-path)         │  │
-│  │  - AP2 Checkout Approval Gate (ECDSA P-256 SD-JWT)          │  │
+│  │  - Live Neuro SAN Topology SVG + Prompt-Injection Guard     │  │
+│  │  - Judge 5-Step Walkthrough + Product Quick-View Modal      │  │
+│  │  - AP2 Checkout Approval Gate + Downloadable JSON Receipt   │  │
 │  │  - Peer Federation Consent + sly_data Privacy Firewall      │  │
-│  │  - Protocol Inspector (live Ed25519 + tamper simulation)    │  │
+│  │  - OAW 0.3 Conformance Auditor + Tamper Simulation          │  │
+│  │  - Agentify Any Store Generator (Browser Ed25519 Signer)    │  │
 │  │  - Mozilla Otari Control Plane (BYOK, budgets, traces)      │  │
 │  └──────────────────────────────┬──────────────────────────────┘  │
 │                                 │                                 │
@@ -76,6 +79,8 @@ npm run typecheck    # strict TypeScript (noUncheckedIndexedAccess + exactOption
 npm test             # Vitest unit, crypto, runtime, peer, and React E2E tests
 npm run test:server  # Python Neuro SAN CodedTool & MCP JSON-RPC parity tests
 npm run verify:dist  # serves dist/ live, checks 18 endpoints, JWS signatures, sly_data & AP2 gates
+npm run oaw:check -- --dist          # audits built dist/ against 12 OAW 0.3 / A2A 1.0 / UCP checks
+npm run oaw:check -- --url https://your-oaw-site.example   # audits any public OAW site
 npm run benchmark    # 9 alternating trials measuring fast-path AP2 vs Ed25519 bootstrap
 ```
 
@@ -138,6 +143,11 @@ AGENTIFY_SIGNING_JWK='{"kty":"OKP","crv":"Ed25519",...}' npm run build:artifacts
 
 - **Vercel**: `vercel.json` is pre-configured with CORS headers, explicit MIME types (`application/ai-catalog+json`, `application/json`, `application/javascript`), and SPA rewrites that never shadow `/.well-known/*`, `/agent-manifest.json`, `/links.json`, `/runtime.js`, `/networks/*`, or `/peers/*`. Run `vercel --prod`.
 - **Cloudflare Pages**: Build command `npm run build`, output directory `dist`.
+
+## Devpost Submission Kit
+
+- Project writeup: [docs/devpost/submission.md](docs/devpost/submission.md)
+- 115-second live demo video script: [docs/devpost/demo-script-120s.md](docs/devpost/demo-script-120s.md)
 
 ## Detailed Verification Report
 

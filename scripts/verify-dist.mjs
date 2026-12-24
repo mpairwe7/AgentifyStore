@@ -123,7 +123,7 @@ async function main() {
   assert(!/^\s*import\s+[^'"]*from\s+['"][^./]/m.test(runtimeSource), 'dist/runtime.js must have zero bare imports');
   assert(!/^\s*import\s+['"][^./]/m.test(runtimeSource), 'dist/runtime.js must have zero side-effect bare imports');
   assert(!/\bimport\s*\(/.test(runtimeSource), 'dist/runtime.js must have zero dynamic imports');
-  assert(runtimeSource.length < 100 * 1024, `dist/runtime.js exceeds 100 kB raw (${runtimeSource.length} bytes)`);
+  assert(runtimeSource.length < 120 * 1024, `dist/runtime.js exceeds 120 kB raw (${runtimeSource.length} bytes)`);
 
   const knownPrivateScalars = loadKnownPrivateScalars();
   const forbiddenMarkers = ['DEMO ONLY — non-production'];

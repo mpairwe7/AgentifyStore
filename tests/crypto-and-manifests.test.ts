@@ -136,7 +136,9 @@ describe('Generated public/ manifests', () => {
   });
 
   it('never leaks private Ed25519 scalar d anywhere inside public/', () => {
-    const files = collectFiles(PUBLIC_DIR).filter((file) => !file.endsWith('.js') && !file.endsWith('.hocon'));
+    const files = collectFiles(PUBLIC_DIR).filter(
+      (file) => !file.endsWith('.js') && !file.endsWith('.hocon') && !file.endsWith('.svg'),
+    );
     for (const file of files) {
       const text = readFileSync(file, 'utf-8');
       const parsed: unknown = JSON.parse(text);

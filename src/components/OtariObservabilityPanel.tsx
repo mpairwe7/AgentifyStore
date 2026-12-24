@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Activity, Cpu, KeyRound, Receipt, Trash2 } from 'lucide-react';
+import { Activity, Cpu, Download, KeyRound, Receipt, Trash2 } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import type { TraceRecord } from '../runtime/orchestrator';
 import { OTARI_PRESET_URLS, type OtariPreset, type OtariPublicConfig } from '../runtime/otari';
+import { downloadJsonFile } from '../utils/download';
 
 interface OtariObservabilityPanelProps {
   readonly otariConfig: OtariPublicConfig;
@@ -292,6 +293,11 @@ export function OtariObservabilityPanel({
                           AP2 Gate Paused
                         </span>
                       )}
+                      {trace.outcome === 'blocked_guardrail' && (
+                        <span className="rounded bg-danger-soft px-1.5 py-0.5 font-semibold text-danger">
+                          Blocked ({trace.guardrailTriggered ?? 'guardrail'})
+                        </span>
+                      )}
                     </div>
                   </li>
                 );
@@ -314,9 +320,19 @@ export function OtariObservabilityPanel({
             <ul className="divide-y divide-line">
               {orders.map((order) => (
                 <li key={order.orderId} className="space-y-1 py-3.5 text-sm">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-semibold text-ink">{order.orderId}</span>
-                    <span className="tabular-nums font-bold text-ink">{formatUsd(order.totalCents)}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="tabular-nums font-bold text-ink">{formatUsd(order.totalCents)}</span>
+                      <button
+                        type="button"
+                        onClick={() => downloadJsonFile(`${order.orderId}-ap2-receipt.json`, order)}
+                        aria-label={`Download receipt ${order.orderId}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-line bg-canvas text-ink-muted hover:border-brand hover:text-brand-hover"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                   <p className="text-xs text-ink-muted">{order.paymentMethodLabel}</p>
                   <p className="font-mono text-[11px] text-ink-subtle break-all">

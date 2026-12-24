@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileCode2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Download, FileCode2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { verifySignedManifest, type JwksDocument, type ManifestVerificationResult } from '../crypto/jws';
+import { auditAgenticSite, type OawConformanceReport } from '../runtime/conformance';
 import type { WebMcpRegistrationStatus } from '../runtime/webmcp';
+import { downloadJsonFile } from '../utils/download';
 
 interface ProtocolTab {
   readonly id: string;
@@ -34,7 +36,35 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
   const [tamperSimulated, setTamperSimulated] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [auditUrl, setAuditUrl] = useState('');
+  const [auditReport, setAuditReport] = useState<OawConformanceReport | null>(null);
+  const [auditing, setAuditing] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
+  const auditRequestIdRef = useRef(0);
+
+  const runConformanceAudit = useCallback(async (targetOrigin: string) => {
+    const requestId = auditRequestIdRef.current + 1;
+    auditRequestIdRef.current = requestId;
+    setAuditing(true);
+    setAuditError(null);
+    try {
+      const report = await auditAgenticSite(targetOrigin);
+      if (auditRequestIdRef.current !== requestId) return;
+      setAuditReport(report);
+    } catch (error) {
+      if (auditRequestIdRef.current !== requestId) return;
+      setAuditError(error instanceof Error ? error.message : 'Conformance audit failed');
+    } finally {
+      if (auditRequestIdRef.current === requestId) {
+        setAuditing(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    void runConformanceAudit('');
+  }, [runConformanceAudit]);
 
   const loadAndVerifyAll = useCallback(async (simulateTamper: boolean) => {
     const requestId = requestIdRef.current + 1;
@@ -152,6 +182,84 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
           {fetchError}
         </div>
       )}
+
+      <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex items-center gap-2.5">
+            <ClipboardCheck className="h-5 w-5 text-brand" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-semibold text-ink">OAW 0.3 Conformance Auditor</h2>
+              <p className="text-xs text-ink-muted">
+                {auditReport
+                  ? `${auditReport.stageOnePass ? 'Stage 1 PASS' : 'Stage 1 FAIL'} · ${auditReport.passedCount}/${auditReport.totalCount} (${auditReport.scorePct}%) on ${auditReport.origin}`
+                  : 'Running deterministic conformance suite…'}
+              </p>
+            </div>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runConformanceAudit(auditUrl.trim());
+            }}
+            className="flex flex-wrap gap-2"
+          >
+            <input
+              type="text"
+              value={auditUrl}
+              onChange={(e) => setAuditUrl(e.target.value)}
+              placeholder="Leave blank for this store, or https://other-oaw.example"
+              aria-label="Open Agentic Web origin URL to audit"
+              className="min-h-[40px] w-full sm:w-72 rounded-lg border border-line bg-canvas px-3 font-mono text-xs text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={auditing}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+            >
+              {auditing ? 'Auditing…' : 'Run Audit'}
+            </button>
+            {auditReport && (
+              <button
+                type="button"
+                onClick={() => downloadJsonFile('oaw-conformance-report.json', auditReport)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 text-xs font-semibold text-ink hover:bg-surface-muted"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Export JSON
+              </button>
+            )}
+          </form>
+        </div>
+
+        {auditError && (
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
+            {auditError}
+          </p>
+        )}
+
+        {auditReport && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {auditReport.checks.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
+              >
+                {item.status === 'pass' ? (
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+                ) : item.status === 'info' ? (
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                ) : (
+                  <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" aria-hidden="true" />
+                )}
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink">{item.label}</p>
+                  <p className="mt-0.5 text-[11px] text-ink-muted break-words">{item.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="rounded-xl border border-line bg-surface overflow-hidden">
         <div className="flex flex-wrap gap-1 border-b border-line bg-canvas p-2" role="tablist" aria-label="Protocol manifests">

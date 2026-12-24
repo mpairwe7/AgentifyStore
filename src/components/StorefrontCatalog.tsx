@@ -17,6 +17,7 @@ interface StorefrontCatalogProps {
   readonly filter: CatalogFilter;
   readonly onFilterChange: (next: CatalogFilter) => void;
   readonly onAddToCart: (productId: string) => void;
+  readonly onInspectProduct: (product: PublicProduct) => void;
   readonly compareIds: readonly string[];
   readonly onToggleCompare: (productId: string) => void;
   readonly onOpenCompare: () => void;
@@ -39,6 +40,7 @@ export function StorefrontCatalog({
   filter,
   onFilterChange,
   onAddToCart,
+  onInspectProduct,
   compareIds,
   onToggleCompare,
   onOpenCompare,
@@ -159,11 +161,26 @@ export function StorefrontCatalog({
                 key={product.id}
                 className="flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-line-strong"
               >
-                <ProductArtwork variant={product.artworkVariant} />
+                <button
+                  type="button"
+                  onClick={() => onInspectProduct(product)}
+                  aria-label={`View specifications for ${product.name}`}
+                  className="block w-full rounded-lg text-left transition-opacity hover:opacity-90"
+                >
+                  <ProductArtwork variant={product.artworkVariant} />
+                </button>
 
                 <div className="mt-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-base font-semibold leading-snug text-ink">{product.name}</h2>
+                    <h2 className="text-base font-semibold leading-snug text-ink">
+                      <button
+                        type="button"
+                        onClick={() => onInspectProduct(product)}
+                        className="text-left hover:text-brand-hover hover:underline"
+                      >
+                        {product.name}
+                      </button>
+                    </h2>
                     <p className="mt-0.5 font-mono text-xs text-ink-subtle">{product.sku}</p>
                   </div>
                   <p className="tabular-nums shrink-0 text-base font-bold text-ink">

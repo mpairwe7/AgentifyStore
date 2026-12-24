@@ -36,7 +36,8 @@
     ],
     "deny_origins": [],
     "max_negotiation_rounds": 3,
-    "allow_below_floor_pricing": false
+    "allow_below_floor_pricing": false,
+    "prompt_injection_defense": true
   },
 
   "tools": [

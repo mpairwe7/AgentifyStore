@@ -242,6 +242,7 @@ export function useAgentifyStore() {
             tokens: turn.trace.tokens,
             latencyMs: turn.trace.totalLatencyMs,
             requiresApproval: Boolean(turn.pendingApproval),
+            ...(turn.guardrailTriggered !== undefined ? { guardrailTriggered: turn.guardrailTriggered } : {}),
           },
         ]);
         if (turn.pendingApproval) {

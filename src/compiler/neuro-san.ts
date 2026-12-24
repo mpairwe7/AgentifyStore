@@ -43,6 +43,7 @@ export interface CompiledGuardrails {
   readonly denyOrigins: readonly string[];
   readonly maxNegotiationRounds: number;
   readonly allowBelowFloorPricing: boolean;
+  readonly promptInjectionDefense: boolean;
 }
 
 export interface CompiledAgentNetwork {
@@ -232,6 +233,10 @@ export function compileNeuroSanNetwork(hoconSource: string): CompiledAgentNetwor
     denyOrigins: optionalStringArray(guardrailsRaw, 'deny_origins', 'guardrails'),
     maxNegotiationRounds: requireFiniteNumber(guardrailsRaw, 'max_negotiation_rounds', 'guardrails'),
     allowBelowFloorPricing: requireBoolean(guardrailsRaw, 'allow_below_floor_pricing', 'guardrails'),
+    promptInjectionDefense:
+      guardrailsRaw['prompt_injection_defense'] === undefined
+        ? true
+        : requireBoolean(guardrailsRaw, 'prompt_injection_defense', 'guardrails'),
   };
 
   if (guardrails.maxNegotiationRounds < 1) {

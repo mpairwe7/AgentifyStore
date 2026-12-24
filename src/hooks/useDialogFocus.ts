@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -16,6 +16,8 @@ export function useDialogFocus(
   options: { readonly initialFocusRef?: RefObject<HTMLElement | null>; readonly closeDisabled?: boolean } = {},
 ): void {
   const { initialFocusRef, closeDisabled = false } = options;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -32,7 +34,7 @@ export function useDialogFocus(
       if (event.key === 'Escape') {
         if (!closeDisabled) {
           event.preventDefault();
-          onClose();
+          onCloseRef.current();
         }
         return;
       }
@@ -68,5 +70,5 @@ export function useDialogFocus(
         previousFocus.focus();
       }
     };
-  }, [open, containerRef, initialFocusRef, onClose, closeDisabled]);
+  }, [open, containerRef, initialFocusRef, closeDisabled]);
 }
