@@ -53,7 +53,8 @@
   },
   "compliance_regulatory": {
     "eu_ai_act_risk_tier": "limited_transparency",
-    "human_oversight_gate": true
+    "human_oversight_gate": true,
+    "prompt_injection_defense": true
   },
   "performance_reputation": {
     "deterministic_fastpath_enabled": true,
@@ -73,7 +74,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "ez7DJaUJueBwU7ww9wD7fkUULnhO0f9-zQ7AcCvsdx_BuEF-_6VFfzL0rveW61-aIFUODbgT55ZkvzyCDD-VDA"
+      "signature": "GrvL281_Ifg35bXba2fDTdkoW5ntdaSM75-fZhdUIGVMMj5dGFFI-q2B4s3XeFf99vUWc3WbTD-q6c_etUplDA"
     }
   ]
 }

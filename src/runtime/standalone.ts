@@ -1,6 +1,9 @@
 import { buildCheckoutQuote, createUserApprovalMandates, verifyApprovalMandates } from '../crypto/ap2';
 import { canonicalizeJson } from '../crypto/jcs';
 import { verifySignedManifest } from '../crypto/jws';
+import { auditAgenticSite } from './conformance';
+import { generateAgenticStoreKit } from './generator';
+import { inspectPromptForInjection } from './guardrails';
 import { AgentifyRuntime, type RuntimeOptions } from './orchestrator';
 import { OtariGatewayClient, normalizeOtariChatCompletionsUrl } from './otari';
 import { PeerFederationClient } from './peers';
@@ -16,9 +19,12 @@ export {
   OtariGatewayClient,
   PeerFederationClient,
   SlyDataVault,
+  auditAgenticSite,
   buildCheckoutQuote,
   canonicalizeJson,
   createUserApprovalMandates,
+  generateAgenticStoreKit,
+  inspectPromptForInjection,
   normalizeOtariChatCompletionsUrl,
   registerWebMcpTools,
   sanitizeForExternalBoundary,
@@ -26,4 +32,4 @@ export {
   verifySignedManifest,
 };
 
-export const RUNTIME_VERSION = '1.0.0-oaw-0.3';
+export const RUNTIME_VERSION = '1.1.0-oaw-0.3';

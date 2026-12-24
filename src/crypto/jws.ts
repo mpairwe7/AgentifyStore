@@ -41,6 +41,37 @@ export interface ManifestVerificationResult {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+const PRIVATE_JWK_FIELDS = new Set(['d', 'p', 'q', 'dp', 'dq', 'qi', 'k']);
+
+export function containsPrivateKeyScalar(root: unknown): boolean {
+  const stack: unknown[] = [root];
+  const seen = new WeakSet<object>();
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (typeof node !== 'object' || node === null) continue;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      for (const item of node) stack.push(item);
+      continue;
+    }
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      if (PRIVATE_JWK_FIELDS.has(key) && typeof value === 'string' && value.length >= 24) {
+        return true;
+      }
+      if (typeof value === 'string' && value.includes('PRIVATE KEY-----')) {
+        return true;
+      }
+      stack.push(value);
+    }
+  }
+  return false;
+}
+
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function toUtf8Bytes(input: string): Uint8Array<ArrayBuffer> {
   const encoded = encoder.encode(input);
   const buffer = new ArrayBuffer(encoded.byteLength);

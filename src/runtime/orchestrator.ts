@@ -29,6 +29,7 @@ import {
   type ShippingQuote,
   type TraceId,
 } from '../domain/types';
+import { inspectPromptForInjection } from './guardrails';
 import { BudgetExceededError, OtariGatewayClient, type OtariPublicConfig } from './otari';
 import {
   PeerFederationClient,
@@ -59,7 +60,8 @@ export interface TraceRecord {
   readonly costCents: number;
   readonly cacheHit: boolean;
   readonly slyDataRedacted: boolean;
-  readonly outcome: 'completed' | 'awaiting_user_approval';
+  readonly outcome: 'completed' | 'awaiting_user_approval' | 'blocked_guardrail';
+  readonly guardrailTriggered?: string;
   readonly fallbackReason?: string;
 }
 
@@ -80,6 +82,7 @@ export interface AgentTurnResult {
   readonly shippingQuotes?: readonly ShippingQuote[];
   readonly reliabilityScores?: Readonly<Record<string, PeerReliabilityScore>>;
   readonly pendingApproval?: PendingApprovalRequest;
+  readonly guardrailTriggered?: string;
   readonly trace: TraceRecord;
 }
 
@@ -490,6 +493,47 @@ export class AgentifyRuntime {
     let fallbackReason: string | undefined;
 
     const prepareMs = Math.max(0.2, Number((performance.now() - prepareStart).toFixed(2)));
+    const guardAssessment = inspectPromptForInjection(cleaned);
+    if (!guardAssessment.safe) {
+      const sanitizedBlock = sanitizeForExternalBoundary(
+        {
+          query: cleaned,
+          reply: `${guardAssessment.explanation} (Rule ${guardAssessment.ruleId}, matched "${guardAssessment.matchedPattern}"). No cart items were changed, no secrets were read, and 0 LLM tokens were consumed.`,
+        },
+        this.slyData,
+      );
+      const totalLatencyMs = Math.max(1, Number((performance.now() - started).toFixed(2)));
+      const trace: TraceRecord = {
+        traceId: makeTraceId(),
+        timestamp: new Date().toISOString(),
+        query: sanitizedBlock.sanitized.query,
+        mode: 'deterministic_fastpath',
+        agentHops: ['store_concierge'],
+        toolCalls: [],
+        phases: [
+          { phase: 'prepare', durationMs: prepareMs, summary: `Blocked by prompt-injection defense ${guardAssessment.ruleId}` },
+          { phase: 'reason', durationMs: 0.1, summary: 'Short-circuited before agent delegation or LLM call' },
+          { phase: 'evaluate', durationMs: 0.1, summary: `Outcome: blocked_guardrail (${guardAssessment.category})` },
+        ],
+        totalLatencyMs,
+        tokens: 0,
+        costCents: 0,
+        cacheHit: false,
+        slyDataRedacted: true,
+        outcome: 'blocked_guardrail',
+        guardrailTriggered: guardAssessment.ruleId,
+      };
+      this.pushTrace(trace);
+      return {
+        reply: sanitizedBlock.sanitized.reply,
+        mode: 'deterministic_fastpath',
+        agentHops: ['store_concierge'],
+        toolCalls: [],
+        guardrailTriggered: guardAssessment.ruleId,
+        trace,
+      };
+    }
+
     const reasonStart = performance.now();
 
     let replyParts: string[] = [];

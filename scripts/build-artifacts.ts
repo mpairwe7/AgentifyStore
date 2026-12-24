@@ -202,6 +202,7 @@ async function main(): Promise<void> {
       deny_origins: network.guardrails.denyOrigins,
       max_negotiation_rounds: network.guardrails.maxNegotiationRounds,
       allow_below_floor_pricing: network.guardrails.allowBelowFloorPricing,
+      prompt_injection_defense: network.guardrails.promptInjectionDefense,
     },
     discovery_refs: {
       agent_card: '/.well-known/agent-card.json',
@@ -576,6 +577,7 @@ async function main(): Promise<void> {
       compliance_regulatory: {
         eu_ai_act_risk_tier: 'limited_transparency',
         human_oversight_gate: true,
+        prompt_injection_defense: network.guardrails.promptInjectionDefense,
       },
       performance_reputation: {
         deterministic_fastpath_enabled: true,

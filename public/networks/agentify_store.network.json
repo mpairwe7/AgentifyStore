@@ -36,7 +36,8 @@
     ],
     "denyOrigins": [],
     "maxNegotiationRounds": 3,
-    "allowBelowFloorPricing": false
+    "allowBelowFloorPricing": false,
+    "promptInjectionDefense": true
   },
   "nodes": [
     {
