@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" data-theme-color="light" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" data-theme-color="dark" content="#0b1120" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="AgentifyStore — Open Agentic Web (OAW 0.3) storefront with Neuro SAN multi-agent runtime, Mozilla Otari routing, signed A2A/UCP/ARD manifests, AP2 checkout mandates, prompt-injection defense, conformance auditor, and store generator."
@@ -17,6 +20,20 @@
     <meta name="twitter:title" content="AgentifyStore — Open Agentic Web Commerce Runtime" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>AgentifyStore — Open Agentic Web Commerce Runtime</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('agentifystore:theme');
+          if (pref === 'light' || pref === 'dark') {
+            document.documentElement.setAttribute('data-theme', pref);
+            var target = pref === 'dark' ? '#0b1120' : '#f8fafc';
+            document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+              m.setAttribute('content', target);
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -27,7 +44,7 @@
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json" />
     <link rel="ucp" href="/.well-known/ucp" type="application/json" />
   </head>
-  <body class="bg-canvas text-ink antialiased selection:bg-emerald-200 selection:text-emerald-950">
+  <body class="bg-canvas text-ink antialiased selection:bg-brand-soft selection:text-brand-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

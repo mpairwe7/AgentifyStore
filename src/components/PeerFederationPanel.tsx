@@ -41,26 +41,26 @@ export function PeerFederationPanel({
 
   return (
     <section aria-label="Peer Agent Networks" className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 lg:flex-row lg:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Peer Agent Networks</h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
             Declared in <span className="font-mono text-xs">/links.json</span>. Every peer requires Ed25519 signature verification and explicit visitor consent before any capability runs.
           </p>
         </div>
-        <form onSubmit={handleAdd} className="flex w-full gap-2 sm:w-auto sm:min-w-[340px]">
+        <form onSubmit={handleAdd} className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto lg:min-w-[360px]">
           <input
             type="url"
             value={customUrl}
             onChange={(e) => setCustomUrl(e.target.value)}
             placeholder="https://peer.example/agent-manifest.json"
             aria-label="Custom peer manifest URL"
-            className="min-h-[44px] flex-1 rounded-lg border border-line bg-canvas px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-control-border bg-canvas px-3 text-sm text-ink placeholder:text-ink-subtle focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           />
           <button
             type="submit"
             disabled={!customUrl.trim()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover disabled:opacity-50"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Load Peer
@@ -69,12 +69,12 @@ export function PeerFederationPanel({
       </div>
 
       {statusMessage && (
-        <div role="status" className="rounded-lg border border-brand-border bg-brand-soft px-4 py-3 text-sm font-medium text-emerald-950">
+        <div role="status" className="rounded-lg border border-brand-border bg-brand-soft px-4 py-3 text-sm font-medium text-brand-ink">
           {statusMessage}
         </div>
       )}
       {errorMessage && (
-        <div role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+        <div role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm font-medium text-danger-ink">
           {errorMessage}
         </div>
       )}
@@ -87,23 +87,23 @@ export function PeerFederationPanel({
 
           return (
             <article key={peer.id} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-muted text-ink">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink">
                     <Globe className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="text-lg font-semibold text-ink">{peer.name}</h2>
-                    <p className="font-mono text-xs text-ink-subtle">{peer.manifest_url}</p>
+                    <p className="truncate font-mono text-xs text-ink-subtle">{peer.manifest_url}</p>
                   </div>
                 </div>
                 {consent ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-hover">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-brand-border bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     Consented
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-muted">
                     <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                     Consent Required
                   </span>
@@ -127,7 +127,7 @@ export function PeerFederationPanel({
 
               <div className="flex flex-wrap gap-1.5">
                 {peer.requested_scopes.map((scope) => (
-                  <span key={scope} className="rounded bg-canvas px-2 py-1 font-mono text-xs text-ink-muted border border-line">
+                  <span key={scope} className="rounded border border-line bg-canvas px-2 py-1 font-mono text-xs text-ink-muted">
                     {scope}
                   </span>
                 ))}
@@ -140,7 +140,7 @@ export function PeerFederationPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => onTestPeer(peer.id)}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover disabled:opacity-60"
                     >
                       <Zap className="h-4 w-4" aria-hidden="true" />
                       {busy ? 'Calling Peer…' : `Run ${peer.capabilities[0] ?? 'capability'}`}
@@ -149,7 +149,7 @@ export function PeerFederationPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => onRevokeConsent(peer.id)}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-line bg-canvas px-4 text-sm font-semibold text-ink-muted hover:border-danger hover:text-danger"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-control-border bg-canvas px-4 text-sm font-semibold text-ink-muted hover:border-danger hover:text-danger-ink"
                     >
                       <ShieldOff className="h-4 w-4" aria-hidden="true" />
                       Revoke
@@ -160,7 +160,7 @@ export function PeerFederationPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => onGrantConsent(peer.id)}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-negotiate px-4 text-sm font-semibold text-white hover:bg-negotiate-hover disabled:opacity-60"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-negotiate px-4 text-sm font-semibold text-negotiate-on transition-colors hover:bg-negotiate-hover disabled:opacity-60"
                   >
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                     {busy ? 'Verifying Ed25519…' : 'Verify Signature & Grant Consent'}
@@ -172,18 +172,23 @@ export function PeerFederationPanel({
         })}
       </div>
 
-      <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
+      <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
         <h2 className="text-lg font-semibold text-ink">sly_data Privacy Firewall Audit</h2>
-        <p className="text-sm text-ink-muted">
+        <p className="max-w-[68ch] text-sm text-ink-muted">
           Before every peer call, AgentifyStore strips private keys, Otari virtual keys, payment tokens, shipping addresses, and customer emails.
         </p>
         {lastFirewallReport ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-danger">
+              <p className="mb-1.5 text-xs font-semibold text-danger-ink">
                 Stripped Keys ({lastFirewallReport.redactedKeys.length})
               </p>
-              <pre className="overflow-x-auto rounded-lg bg-danger-soft p-3 font-mono text-xs text-red-900">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="Stripped sly_data keys"
+                className="overflow-x-auto rounded-lg border border-danger-border bg-danger-soft p-3 font-mono text-xs text-danger-ink"
+              >
                 {JSON.stringify(
                   {
                     peerId: lastFirewallReport.peerId,
@@ -197,10 +202,15 @@ export function PeerFederationPanel({
               </pre>
             </div>
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-brand-hover">
+              <p className="mb-1.5 text-xs font-semibold text-brand-ink">
                 Allowed Outbound Payload
               </p>
-              <pre className="overflow-x-auto rounded-lg bg-brand-soft p-3 font-mono text-xs text-emerald-950">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="Allowed outbound peer payload"
+                className="overflow-x-auto rounded-lg border border-brand-border bg-brand-soft p-3 font-mono text-xs text-brand-ink"
+              >
                 {JSON.stringify(lastFirewallReport.allowedPayload, null, 2)}
               </pre>
             </div>

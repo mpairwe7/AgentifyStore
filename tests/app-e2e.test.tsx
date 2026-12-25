@@ -72,7 +72,7 @@ describe('AgentifyStore end-to-end UI flow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /Peer Networks/i }));
-    expect(screen.getByText('SwiftShip Carbon Logistics')).toBeInTheDocument();
+    expect(await screen.findByText('SwiftShip Carbon Logistics')).toBeInTheDocument();
     const consentButtons = screen.getAllByRole('button', { name: /Verify Signature & Grant Consent/i });
     await user.click(consentButtons[0]!);
     await waitFor(() => {
@@ -95,7 +95,7 @@ describe('AgentifyStore end-to-end UI flow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /Otari & Traces/i }));
-    expect(screen.getByText(/Otari Control Plane & Traces/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Otari Control Plane & Traces/i)).toBeInTheDocument();
   });
 
   it('supports prompt-injection walkthrough block, product quick-view, conformance auditor, and store generator', async () => {
@@ -122,7 +122,7 @@ describe('AgentifyStore end-to-end UI flow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /Store Generator/i }));
-    await user.click(screen.getByRole('button', { name: /Generate & Ed25519-Sign Kit/i }));
+    await user.click(await screen.findByRole('button', { name: /Generate & Ed25519-Sign Kit/i }));
     await waitFor(() => {
       expect(screen.getByText(/Ed25519 Self-Verified/i)).toBeInTheDocument();
     });

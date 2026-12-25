@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Download, FileCode2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
-import { verifySignedManifest, type JwksDocument, type ManifestVerificationResult } from '../crypto/jws';
+import { isPlainObject, verifySignedManifest, type JwksDocument, type ManifestVerificationResult } from '../crypto/jws';
+import { useRovingKeys } from '../hooks/useRovingKeys';
 import { auditAgenticSite, type OawConformanceReport } from '../runtime/conformance';
 import type { WebMcpRegistrationStatus } from '../runtime/webmcp';
 import { downloadJsonFile } from '../utils/download';
@@ -42,6 +43,11 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
   const [auditError, setAuditError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
   const auditRequestIdRef = useRef(0);
+  const panelPrefix = useId();
+  const { registerRef, handleKeyDown } = useRovingKeys(
+    TABS.map((t) => t.id),
+    setActiveId,
+  );
 
   const runConformanceAudit = useCallback(async (targetOrigin: string) => {
     const requestId = auditRequestIdRef.current + 1;
@@ -74,7 +80,11 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
     try {
       const jwksRes = await fetch('/.well-known/jwks.json');
       if (!jwksRes.ok) throw new Error(`Failed to fetch /.well-known/jwks.json (${jwksRes.status})`);
-      const jwks = (await jwksRes.json()) as JwksDocument;
+      const jwksRaw: unknown = await jwksRes.json();
+      if (!isPlainObject(jwksRaw) || !Array.isArray(jwksRaw['keys'])) {
+        throw new Error('Invalid /.well-known/jwks.json structure');
+      }
+      const jwks: JwksDocument = { keys: jwksRaw['keys'] as JwksDocument['keys'] };
 
       const nextContents: Record<string, string> = {};
       const nextResults: Record<string, ManifestVerificationResult> = {};
@@ -136,13 +146,15 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
   const activeResult = results[activeTab.id];
   const signedTabs = TABS.filter((t) => t.signed);
   const validCount = signedTabs.filter((t) => results[t.id]?.ok).length;
+  const activeTabDomId = `${panelPrefix}-tab-${activeTab.id}`;
+  const activePanelDomId = `${panelPrefix}-panel`;
 
   return (
     <section aria-label="Protocols and cryptographic trust inspector" className="space-y-6">
       <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 lg:flex-row lg:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Protocols & Cryptographic Trust</h1>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
             Live Ed25519 + RFC 8785 JCS verification executed in your browser against <span className="font-mono text-xs">/.well-known/jwks.json</span>.{' '}
             <span className="tabular-nums font-semibold text-ink">
               {validCount}/{signedTabs.length}
@@ -156,10 +168,10 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
             type="button"
             onClick={() => setTamperSimulated((prev) => !prev)}
             aria-pressed={tamperSimulated}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors duration-[var(--duration-fast)] ${
               tamperSimulated
-                ? 'border-danger bg-danger-soft text-danger'
-                : 'border-line bg-canvas text-ink hover:bg-surface-muted'
+                ? 'border-danger bg-danger-soft text-danger-ink'
+                : 'border-control-border bg-canvas text-ink hover:bg-surface-muted'
             }`}
           >
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
@@ -169,24 +181,24 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
             type="button"
             disabled={verifying}
             onClick={() => void loadAndVerifyAll(tamperSimulated)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 ${verifying ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <RefreshCw className={`h-4 w-4 ${verifying ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
             Verify All Signatures
           </button>
         </div>
       </div>
 
       {fetchError && (
-        <div role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-ink">
           {fetchError}
         </div>
       )}
 
-      <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
+      <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div className="flex items-center gap-2.5">
-            <ClipboardCheck className="h-5 w-5 text-brand" aria-hidden="true" />
+            <ClipboardCheck className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
             <div>
               <h2 className="text-lg font-semibold text-ink">OAW 0.3 Conformance Auditor</h2>
               <p className="text-xs text-ink-muted">
@@ -201,82 +213,101 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
               e.preventDefault();
               void runConformanceAudit(auditUrl.trim());
             }}
-            className="flex flex-wrap gap-2"
+            className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto"
           >
             <input
               type="text"
               value={auditUrl}
               onChange={(e) => setAuditUrl(e.target.value)}
-              placeholder="Leave blank for this store, or https://other-oaw.example"
+              placeholder="Blank for this store, or https://other-oaw.example"
               aria-label="Open Agentic Web origin URL to audit"
-              className="min-h-[40px] w-full sm:w-72 rounded-lg border border-line bg-canvas px-3 font-mono text-xs text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+              className="min-h-[44px] w-full min-w-0 rounded-lg border border-control-border bg-canvas px-3 font-mono text-xs text-ink placeholder:text-ink-subtle focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-72"
             />
-            <button
-              type="submit"
-              disabled={auditing}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
-              {auditing ? 'Auditing…' : 'Run Audit'}
-            </button>
-            {auditReport && (
+            <div className="flex gap-2">
               <button
-                type="button"
-                onClick={() => downloadJsonFile('oaw-conformance-report.json', auditReport)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 text-xs font-semibold text-ink hover:bg-surface-muted"
+                type="submit"
+                disabled={auditing}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-4 text-xs font-semibold text-brand-on transition-colors hover:bg-brand-hover disabled:opacity-60 sm:flex-none"
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                Export JSON
+                {auditing ? 'Auditing…' : 'Run Audit'}
               </button>
-            )}
+              {auditReport && (
+                <button
+                  type="button"
+                  onClick={() => downloadJsonFile('oaw-conformance-report.json', auditReport)}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-control-border bg-canvas px-3 text-xs font-semibold text-ink hover:bg-surface-muted"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Export JSON
+                </button>
+              )}
+            </div>
           </form>
         </div>
 
         {auditError && (
-          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger-ink">
             {auditError}
           </p>
         )}
 
-        {auditReport && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {auditReport.checks.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
-              >
-                {item.status === 'pass' ? (
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
-                ) : item.status === 'info' ? (
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
-                ) : (
-                  <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" aria-hidden="true" />
-                )}
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">{item.label}</p>
-                  <p className="mt-0.5 text-[11px] text-ink-muted break-words">{item.detail}</p>
-                </div>
-              </div>
+        {auditing && !auditReport ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="h-16 rounded-lg border border-line bg-surface-muted motion-safe:animate-pulse" />
             ))}
           </div>
+        ) : (
+          auditReport && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {auditReport.checks.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs"
+                >
+                  {item.status === 'pass' ? (
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+                  ) : item.status === 'info' ? (
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+                  ) : (
+                    <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" aria-hidden="true" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{item.label}</p>
+                    <p className="mt-0.5 break-words text-[11px] text-ink-muted">{item.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         )}
       </div>
 
-      <div className="rounded-xl border border-line bg-surface overflow-hidden">
-        <div className="flex flex-wrap gap-1 border-b border-line bg-canvas p-2" role="tablist" aria-label="Protocol manifests">
-          {TABS.map((tab) => {
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div
+          className="flex flex-nowrap gap-1 overflow-x-auto border-b border-line bg-canvas p-2"
+          role="tablist"
+          aria-label="Protocol manifests"
+        >
+          {TABS.map((tab, idx) => {
             const active = tab.id === activeId;
             const res = results[tab.id];
             return (
               <button
                 key={tab.id}
+                id={`${panelPrefix}-tab-${tab.id}`}
+                ref={registerRef(tab.id)}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={activePanelDomId}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveId(tab.id)}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                onKeyDown={(e) => handleKeyDown(e, idx)}
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors duration-[var(--duration-fast)] ${
                   active
-                    ? 'bg-surface text-ink border border-line shadow-xs'
-                    : 'text-ink-muted hover:text-ink'
+                    ? 'border border-control-border bg-surface text-ink'
+                    : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
                 }`}
               >
                 {tab.signed && res && (
@@ -293,31 +324,42 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 text-xs">
-          <span className="font-mono text-ink-muted">{activeTab.path}</span>
-          {activeTab.signed && activeResult ? (
-            activeResult.ok ? (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-brand-hover">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Verified ({activeResult.alg} · kid: {activeResult.kid})
-              </span>
+        <div
+          id={activePanelDomId}
+          role="tabpanel"
+          aria-labelledby={activeTabDomId}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 text-xs">
+            <span className="font-mono text-ink-muted">{activeTab.path}</span>
+            {activeTab.signed && activeResult ? (
+              activeResult.ok ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-brand-ink">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Verified ({activeResult.alg} · kid: {activeResult.kid})
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-danger-ink">
+                  <XCircle className="h-4 w-4" aria-hidden="true" />
+                  Rejected: {activeResult.reason}
+                </span>
+              )
             ) : (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-danger">
-                <XCircle className="h-4 w-4" aria-hidden="true" />
-                Rejected: {activeResult.reason}
-              </span>
-            )
-          ) : (
-            <span className="text-ink-subtle">Declarative Neuro SAN source</span>
-          )}
-        </div>
+              <span className="text-ink-subtle">Declarative Neuro SAN source</span>
+            )}
+          </div>
 
-        <pre className="max-h-[440px] overflow-auto bg-[#0f172a] p-4 font-mono text-xs leading-relaxed text-slate-100">
-          {contents[activeTab.id] ?? 'Loading artifact…'}
-        </pre>
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-label={`Contents of ${activeTab.path}`}
+            className="max-h-[440px] overflow-auto bg-code-bg p-4 font-mono text-xs leading-relaxed text-code-ink"
+          >
+            {contents[activeTab.id] ?? 'Loading artifact…'}
+          </pre>
+        </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
+      <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-ink">W3C WebMCP Registration (document.modelContext)</h2>
@@ -325,19 +367,24 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
               Uses the late-2026 <span className="font-mono text-xs">document.modelContext.registerTool</span> specification with <span className="font-mono text-xs">AbortSignal</span> teardown.
             </p>
           </div>
-          <span className="rounded-md bg-brand-soft px-2.5 py-1 font-mono text-xs font-semibold text-brand-hover">
+          <span className="rounded-md border border-brand-border bg-brand-soft px-2.5 py-1 font-mono text-xs font-semibold text-brand-ink">
             {webMcpStatus?.mode ?? 'initializing'}
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="WebMCP registered tools table"
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line text-xs font-semibold text-ink-subtle">
-                <th className="py-2 pr-4">Tool Name</th>
-                <th className="py-2 pr-4">Description</th>
-                <th className="py-2 pr-4">Mode</th>
-                <th className="py-2">Human Gate</th>
+                <th scope="col" className="py-2 pr-4">Tool Name</th>
+                <th scope="col" className="py-2 pr-4">Description</th>
+                <th scope="col" className="py-2 pr-4">Mode</th>
+                <th scope="col" className="py-2">Human Gate</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -350,9 +397,9 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
                   </td>
                   <td className="py-2.5 text-xs font-semibold">
                     {tool.requiresApproval ? (
-                      <span className="text-negotiate">Required (AP2)</span>
+                      <span className="text-negotiate-ink">Required (AP2)</span>
                     ) : (
-                      <span className="text-brand-hover">Autonomous</span>
+                      <span className="text-brand-ink">Autonomous</span>
                     )}
                   </td>
                 </tr>

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
-import { CheckCircle2, Download, Lock, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Check, CheckCircle2, Copy, Download, Lock, ShieldCheck, X } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
+import { useClipboardCopy } from '../hooks/useClipboardCopy';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { PendingApprovalRequest } from '../runtime/orchestrator';
 import { downloadJsonFile } from '../utils/download';
@@ -31,10 +32,14 @@ export function ApprovalGateModal({
   onCloseReceipt,
 }: ApprovalGateModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_RAILS[0]);
+  const { copied: hashCopied, copyError, copy: copyHash } = useClipboardCopy();
   const primaryButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const descId = useId();
+  const receiptDescId = useId();
 
-  const isOpen = pending !== null || completedReceipt !== null || error !== null;
+  const phase = completedReceipt ? 'receipt' : pending ? 'pending' : error ? 'error' : 'closed';
+  const isOpen = phase !== 'closed';
 
   useDialogFocus(
     isOpen,
@@ -46,28 +51,34 @@ export function ApprovalGateModal({
     { initialFocusRef: primaryButtonRef, closeDisabled: signing },
   );
 
+  useEffect(() => {
+    if (isOpen) {
+      primaryButtonRef.current?.focus();
+    }
+  }, [isOpen, phase]);
+
   if (!isOpen) return null;
 
   if (!pending && !completedReceipt && error) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation">
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4" role="presentation">
         <div
           ref={dialogRef}
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Checkout quote error"
-          className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-4"
+          className="w-full max-w-md space-y-4 rounded-t-2xl border border-line bg-surface p-6 shadow-2xl overscroll-contain safe-bottom sm:rounded-xl sm:pb-6"
         >
           <h2 className="text-lg font-semibold text-ink">Unable to Open Checkout Gate</h2>
-          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger-ink">
             {error}
           </p>
           <button
             ref={primaryButtonRef}
             type="button"
             onClick={onDecline}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
           >
             Dismiss
           </button>
@@ -78,18 +89,19 @@ export function ApprovalGateModal({
 
   if (completedReceipt) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation">
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4" role="presentation">
         <div
           ref={dialogRef}
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Order verified and confirmed"
-          className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-5"
+          aria-describedby={receiptDescId}
+          className="max-h-[92dvh] w-full max-w-xl space-y-5 overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 shadow-2xl overscroll-contain safe-bottom sm:rounded-xl sm:p-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand-hover">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </span>
               <div>
@@ -101,13 +113,16 @@ export function ApprovalGateModal({
               type="button"
               onClick={onCloseReceipt}
               aria-label="Close confirmation"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="rounded-lg border border-brand-border bg-brand-soft p-4 text-sm text-emerald-950 space-y-1">
+          <div
+            id={receiptDescId}
+            className="space-y-1 rounded-lg border border-brand-border bg-brand-soft p-4 text-sm text-brand-ink"
+          >
             <p className="font-semibold">Both ECDSA P-256 AP2 mandates verified deterministically.</p>
             <p className="font-mono text-xs break-all">Mandate ID: {completedReceipt.mandateId}</p>
             <p className="font-mono text-xs break-all">Quote SHA-256: {completedReceipt.quoteHash}</p>
@@ -129,14 +144,26 @@ export function ApprovalGateModal({
           </dl>
 
           <details className="rounded-lg border border-line bg-canvas p-3">
-            <summary className="text-sm font-semibold text-ink">Inspect Signed AP2 SD-JWT Mandates</summary>
-            <div className="mt-3 space-y-2">
+            <summary className="min-h-[44px] py-2 text-sm font-semibold text-ink">
+              Inspect Signed AP2 SD-JWT Mandates
+            </summary>
+            <div className="mt-2 space-y-2">
               <p className="text-xs font-semibold text-ink-muted">CheckoutMandateSdJwt</p>
-              <pre className="overflow-x-auto rounded bg-ink p-2.5 font-mono text-[11px] text-emerald-300 break-all whitespace-pre-wrap">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="Checkout mandate SD-JWT"
+                className="overflow-x-auto rounded bg-code-bg p-2.5 font-mono text-[11px] text-code-accent break-all whitespace-pre-wrap"
+              >
                 {completedReceipt.mandateBundle.checkoutMandateSdJwt}
               </pre>
               <p className="text-xs font-semibold text-ink-muted">PaymentMandateSdJwt</p>
-              <pre className="overflow-x-auto rounded bg-ink p-2.5 font-mono text-[11px] text-orange-200 break-all whitespace-pre-wrap">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="Payment mandate SD-JWT"
+                className="overflow-x-auto rounded bg-code-bg p-2.5 font-mono text-[11px] text-code-warn break-all whitespace-pre-wrap"
+              >
                 {completedReceipt.mandateBundle.paymentMandateSdJwt}
               </pre>
             </div>
@@ -148,7 +175,7 @@ export function ApprovalGateModal({
               onClick={() =>
                 downloadJsonFile(`${completedReceipt.orderId}-ap2-receipt.json`, completedReceipt)
               }
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-lg border border-control-border bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
             >
               <Download className="h-4 w-4 text-brand" aria-hidden="true" />
               Download Verified Receipt JSON
@@ -157,7 +184,7 @@ export function ApprovalGateModal({
               ref={primaryButtonRef}
               type="button"
               onClick={onCloseReceipt}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
             >
               Return to Storefront
             </button>
@@ -169,25 +196,30 @@ export function ApprovalGateModal({
 
   if (!pending) return null;
   const { quote } = pending;
+  const itemCount = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const savingsCents = quote.bundleDiscountCents + quote.negotiatedDiscountCents;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" role="presentation">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4" role="presentation">
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Human approval gate for AP2 checkout"
-        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-5"
+        aria-describedby={descId}
+        className="max-h-[92dvh] w-full max-w-xl space-y-5 overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 shadow-2xl overscroll-contain safe-bottom sm:rounded-xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-negotiate-soft text-negotiate">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-negotiate-soft text-negotiate-ink">
               <Lock className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
               <h2 className="text-xl font-semibold text-ink">Authorize AP2 Checkout Mandate</h2>
-              <p className="text-sm text-ink-muted">No payment runs until you sign this exact canonical quote.</p>
+              <p id={descId} className="text-sm text-ink-muted">
+                No payment runs until you sign this exact canonical quote. Sandbox mode only — no real charge is created.
+              </p>
             </div>
           </div>
           <button
@@ -195,11 +227,34 @@ export function ApprovalGateModal({
             disabled={signing}
             onClick={onDecline}
             aria-label="Cancel checkout approval"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted disabled:opacity-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
+
+        <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-lg border border-line bg-canvas p-2.5">
+            <dt className="text-xs font-medium text-ink-subtle">Merchant</dt>
+            <dd className="mt-0.5 text-sm font-semibold text-ink">AgentifyStore</dd>
+          </div>
+          <div className="rounded-lg border border-line bg-canvas p-2.5">
+            <dt className="text-xs font-medium text-ink-subtle">Items</dt>
+            <dd className="mt-0.5 tabular-nums text-sm font-semibold text-ink">{itemCount}</dd>
+          </div>
+          <div className="rounded-lg border border-line bg-canvas p-2.5">
+            <dt className="text-xs font-medium text-ink-subtle">Savings</dt>
+            <dd className="mt-0.5 tabular-nums text-sm font-semibold text-brand-ink">
+              {savingsCents > 0 ? `-${formatUsd(savingsCents)}` : '$0.00'}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-negotiate-border bg-negotiate-soft p-2.5">
+            <dt className="text-xs font-medium text-negotiate-ink">Authorized</dt>
+            <dd className="mt-0.5 tabular-nums text-sm font-bold text-negotiate-ink">
+              {formatUsd(quote.totalCents)}
+            </dd>
+          </div>
+        </dl>
 
         <dl className="divide-y divide-line rounded-lg border border-line bg-canvas px-4 text-sm">
           {quote.lines.map((line) => (
@@ -210,12 +265,10 @@ export function ApprovalGateModal({
               <dd className="tabular-nums font-medium">{formatUsd(line.lineSubtotalCents)}</dd>
             </div>
           ))}
-          {quote.bundleDiscountCents + quote.negotiatedDiscountCents > 0 && (
-            <div className="flex justify-between py-2 text-brand-hover">
+          {savingsCents > 0 && (
+            <div className="flex justify-between py-2 text-brand-ink">
               <dt>Bundle & Negotiated Savings</dt>
-              <dd className="tabular-nums font-semibold">
-                -{formatUsd(quote.bundleDiscountCents + quote.negotiatedDiscountCents)}
-              </dd>
+              <dd className="tabular-nums font-semibold">-{formatUsd(savingsCents)}</dd>
             </div>
           )}
           <div className="flex justify-between py-2 text-ink-muted">
@@ -232,12 +285,37 @@ export function ApprovalGateModal({
           </div>
         </dl>
 
-        <div className="rounded-lg border border-line bg-surface-muted p-3 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-            <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
-            RFC 8785 Canonical Quote Hash (SHA-256)
+        <div className="space-y-2 rounded-lg border border-line bg-surface-muted p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+              <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
+              RFC 8785 Canonical Quote Hash (SHA-256)
+            </span>
+            <button
+              type="button"
+              onClick={() => void copyHash(quote.quoteHash)}
+              aria-label="Copy quote hash"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-control-border bg-surface px-3 text-xs font-semibold text-ink hover:bg-canvas"
+            >
+              {hashCopied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  Copy
+                </>
+              )}
+            </button>
           </div>
           <p className="font-mono text-xs text-ink-muted break-all">{quote.quoteHash}</p>
+          {copyError && (
+            <p role="alert" className="text-xs font-medium text-danger-ink">
+              {copyError}
+            </p>
+          )}
         </div>
 
         <label className="block space-y-1.5 text-sm">
@@ -245,7 +323,7 @@ export function ApprovalGateModal({
           <select
             value={paymentMethod}
             onChange={(e) => setPaymentMethod(e.target.value)}
-            className="min-h-[44px] w-full rounded-lg border border-line bg-canvas px-3 text-sm text-ink focus:border-brand focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas px-3 text-sm text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             {PAYMENT_RAILS.map((rail) => (
               <option key={rail} value={rail}>
@@ -256,7 +334,7 @@ export function ApprovalGateModal({
         </label>
 
         {error && (
-          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger-ink">
             {error}
           </p>
         )}
@@ -266,7 +344,7 @@ export function ApprovalGateModal({
             type="button"
             disabled={signing}
             onClick={onDecline}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-line bg-canvas px-5 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-control-border bg-canvas px-5 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
           >
             Decline
           </button>
@@ -275,7 +353,7 @@ export function ApprovalGateModal({
             type="button"
             disabled={signing}
             onClick={() => onApproveAndSign(paymentMethod)}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-negotiate px-5 text-sm font-semibold text-white transition-colors hover:bg-negotiate-hover disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-negotiate px-5 text-sm font-semibold text-negotiate-on transition-colors hover:bg-negotiate-hover disabled:opacity-60"
           >
             <Lock className="h-4 w-4" aria-hidden="true" />
             {signing ? 'Signing ECDSA P-256 Mandates…' : 'Sign AP2 Mandate & Complete Order'}

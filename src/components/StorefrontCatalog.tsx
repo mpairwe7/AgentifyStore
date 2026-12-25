@@ -1,15 +1,9 @@
-import { ArrowUpDown, Check, GitCompare, Plus, Search, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpDown, Check, GitCompare, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { CATEGORY_LABELS, type CatalogFilter } from '../domain/catalog';
 import { formatUsd, type ProductCategory, type PublicProduct } from '../domain/types';
 import type { PeerReliabilityScore } from '../runtime/peers';
 import { ProductArtwork } from './ProductArtwork';
-
-declare module 'react' {
-  interface FormHTMLAttributes<T> {
-    toolname?: string;
-    tooldescription?: string;
-  }
-}
 
 interface StorefrontCatalogProps {
   readonly products: readonly PublicProduct[];
@@ -46,15 +40,45 @@ export function StorefrontCatalog({
   onOpenCompare,
   reliabilityScores,
 }: StorefrontCatalogProps) {
+  const [addedId, setAddedId] = useState<string | null>(null);
+  const addedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleAdd = (productId: string) => {
+    onAddToCart(productId);
+    setAddedId(productId);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
+      setAddedId(null);
+      addedTimerRef.current = null;
+    }, 1200);
+  };
+
+  const hasActiveFilter =
+    Boolean(filter.query?.trim()) || (filter.category ?? 'all') !== 'all';
+
   return (
-    <section aria-label="Product catalog" className="min-w-0 flex-1 space-y-5">
+    <section
+      id="catalog-pane"
+      aria-label="Product catalog"
+      className="min-w-0 flex-1 scroll-mt-20 space-y-5"
+    >
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-ink">
               Agent-Ready Hardware Store
             </h1>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
               Showing <span className="tabular-nums font-medium text-ink">{products.length}</span> of{' '}
               <span className="tabular-nums">{totalCatalogCount}</span> items priced in integer cents. Bundle 3+ items or 2+ categories for 5% off automatically.
             </p>
@@ -63,7 +87,7 @@ export function StorefrontCatalog({
             <button
               type="button"
               onClick={onOpenCompare}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-brand-border bg-brand-soft px-4 text-sm font-semibold text-brand-hover transition-colors hover:bg-emerald-100"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-brand-border bg-brand-soft px-4 text-sm font-semibold text-brand-ink transition-colors duration-[var(--duration-fast)] hover:bg-brand-soft-hover"
             >
               <GitCompare className="h-4 w-4" aria-hidden="true" />
               Compare {compareIds.length} items
@@ -89,7 +113,7 @@ export function StorefrontCatalog({
               value={filter.query ?? ''}
               onChange={(e) => onFilterChange({ ...filter, query: e.target.value })}
               placeholder="Search edge nodes, beamforming mics, FIDO2 keys, specs..."
-              className="min-h-[44px] w-full rounded-lg border border-line bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-brand focus:bg-surface focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas pr-4 pl-10 text-sm text-ink placeholder:text-ink-subtle transition-colors focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             />
           </div>
           <label className="relative flex items-center sm:w-48">
@@ -107,7 +131,7 @@ export function StorefrontCatalog({
                   value === 'price_asc' || value === 'price_desc' || value === 'name' ? value : 'featured';
                 onFilterChange({ ...filter, sort });
               }}
-              className="min-h-[44px] w-full appearance-none rounded-lg border border-line bg-canvas pl-9 pr-4 text-sm font-medium text-ink transition-colors focus:border-brand focus:bg-surface focus:outline-none"
+              className="min-h-[44px] w-full appearance-none rounded-lg border border-control-border bg-canvas pr-4 pl-9 text-sm font-medium text-ink transition-colors focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <option value="featured">Sort: Featured</option>
               <option value="price_asc">Price: Low to High</option>
@@ -117,7 +141,7 @@ export function StorefrontCatalog({
           </label>
         </form>
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by category">
           {CATEGORIES.map((category) => {
             const active = (filter.category ?? 'all') === category;
             return (
@@ -126,16 +150,26 @@ export function StorefrontCatalog({
                 type="button"
                 onClick={() => onFilterChange({ ...filter, category })}
                 aria-pressed={active}
-                className={`min-h-[36px] rounded-lg border px-3 text-sm font-medium transition-colors ${
+                className={`min-h-[44px] rounded-lg border px-3.5 text-sm font-medium transition-colors duration-[var(--duration-fast)] ${
                   active
-                    ? 'border-brand bg-brand text-white'
-                    : 'border-line bg-canvas text-ink-muted hover:border-line-strong hover:text-ink'
+                    ? 'border-brand bg-brand text-brand-on'
+                    : 'border-control-border bg-canvas text-ink-muted hover:border-brand hover:text-ink'
                 }`}
               >
                 {CATEGORY_LABELS[category]}
               </button>
             );
           })}
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={() => onFilterChange({ category: 'all', query: '', sort: filter.sort ?? 'featured' })}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-line bg-surface-muted px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear filters
+            </button>
+          )}
         </div>
       </div>
 
@@ -146,7 +180,7 @@ export function StorefrontCatalog({
           <button
             type="button"
             onClick={() => onFilterChange({ category: 'all', query: '', sort: 'featured' })}
-            className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-line bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-control-border bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
           >
             Reset Filters
           </button>
@@ -155,11 +189,12 @@ export function StorefrontCatalog({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {products.map((product) => {
             const isCompared = compareIds.includes(product.id);
+            const justAdded = addedId === product.id;
             const trust = reliabilityScores[product.id];
             return (
               <article
                 key={product.id}
-                className="flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-line-strong"
+                className="catalog-card flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors duration-[var(--duration-fast)] hover:border-line-strong"
               >
                 <button
                   type="button"
@@ -176,7 +211,7 @@ export function StorefrontCatalog({
                       <button
                         type="button"
                         onClick={() => onInspectProduct(product)}
-                        className="text-left hover:text-brand-hover hover:underline"
+                        className="text-left hover:text-brand-ink hover:underline"
                       >
                         {product.name}
                       </button>
@@ -198,7 +233,7 @@ export function StorefrontCatalog({
                     {product.stock} in stock
                   </span>
                   {trust && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2 py-1 font-semibold text-brand-hover tabular-nums">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-brand-border bg-brand-soft px-2 py-1 font-semibold text-brand-ink tabular-nums">
                       <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       {trust.score} ({trust.badge})
                     </span>
@@ -208,21 +243,34 @@ export function StorefrontCatalog({
                 <div className="mt-auto flex items-center gap-2 pt-4">
                   <button
                     type="button"
-                    onClick={() => onAddToCart(product.id)}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
+                    onClick={() => handleAdd(product.id)}
+                    className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors duration-[var(--duration-fast)] ${
+                      justAdded
+                        ? 'bg-brand-hover text-brand-on'
+                        : 'bg-brand text-brand-on hover:bg-brand-hover'
+                    }`}
                   >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Add to Cart
+                    {justAdded ? (
+                      <>
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        Added
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Add to Cart
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleCompare(product.id)}
                     aria-pressed={isCompared}
                     aria-label={`${isCompared ? 'Remove' : 'Add'} ${product.name} ${isCompared ? 'from' : 'to'} comparison`}
-                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border transition-colors ${
+                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border transition-colors duration-[var(--duration-fast)] ${
                       isCompared
-                        ? 'border-brand bg-brand-soft text-brand-hover'
-                        : 'border-line bg-canvas text-ink-muted hover:border-line-strong hover:text-ink'
+                        ? 'border-brand bg-brand-soft text-brand-ink'
+                        : 'border-control-border bg-canvas text-ink-muted hover:border-brand hover:text-ink'
                     }`}
                   >
                     {isCompared ? <Check className="h-4 w-4" aria-hidden="true" /> : <GitCompare className="h-4 w-4" aria-hidden="true" />}
