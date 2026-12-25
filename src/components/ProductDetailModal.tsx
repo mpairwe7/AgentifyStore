@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { MessageSquare, Plus, ShieldCheck, X } from 'lucide-react';
 import { CATEGORY_LABELS } from '../domain/catalog';
 import { formatUsd, type PublicProduct } from '../domain/types';
@@ -24,6 +24,7 @@ export function ProductDetailModal({
   onAskConcierge,
 }: ProductDetailModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const descId = useId();
   const isOpen = product !== null;
   useDialogFocus(isOpen, dialogRef, onClose);
 
@@ -31,7 +32,7 @@ export function ProductDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4"
       role="presentation"
       onClick={onClose}
     >
@@ -41,8 +42,9 @@ export function ProductDetailModal({
         role="dialog"
         aria-modal="true"
         aria-label={`Product details for ${product.name}`}
+        aria-describedby={descId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-5"
+        className="max-h-[90dvh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 shadow-2xl overscroll-contain safe-bottom sm:rounded-xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -55,7 +57,7 @@ export function ProductDetailModal({
             type="button"
             onClick={onClose}
             aria-label="Close product details"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -70,7 +72,7 @@ export function ProductDetailModal({
               {product.stock} in stock
             </span>
             {trustScore && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2.5 py-1 font-semibold text-brand-hover tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded-md border border-brand-border bg-brand-soft px-2.5 py-1 font-semibold text-brand-ink tabular-nums">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {trustScore.score}/5 · {trustScore.sampleCount} checks · {trustScore.warrantyClaimRatePct}% claims
               </span>
@@ -78,7 +80,9 @@ export function ProductDetailModal({
           </div>
         </div>
 
-        <p className="text-sm leading-relaxed text-ink-muted">{product.description}</p>
+        <p id={descId} className="max-w-[68ch] text-sm leading-relaxed text-ink-muted">
+          {product.description}
+        </p>
 
         <dl className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-canvas p-4 text-sm sm:grid-cols-2">
           {Object.entries(product.specs).map(([key, value]) => (
@@ -108,7 +112,7 @@ export function ProductDetailModal({
               onAskConcierge(`Compare ${product.category} items including ${product.name}`);
               onClose();
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-control-border bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
           >
             <MessageSquare className="h-4 w-4 text-brand" aria-hidden="true" />
             Ask Concierge to Compare
@@ -119,7 +123,7 @@ export function ProductDetailModal({
               onAddToCart(product.id);
               onClose();
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add to Cart

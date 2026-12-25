@@ -63,32 +63,32 @@ export function NeuroSanGraph({ latestTrace }: NeuroSanGraphProps) {
     : `Neuro SAN topology with active hops: ${[...activeAgents].join(', ')}`;
 
   return (
-    <div className="border-b border-line bg-canvas/60 px-4 py-2.5">
+    <div className="border-b border-line bg-canvas/60 px-4 py-1.5">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
         aria-controls={panelId}
-        className="flex w-full items-center justify-between text-xs font-semibold text-ink-muted hover:text-ink"
+        className="flex min-h-[44px] w-full items-center justify-between text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
       >
         <span className="inline-flex items-center gap-1.5">
           <Network className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
           Live Neuro SAN Topology
           {blocked && (
-            <span className="inline-flex items-center gap-1 rounded bg-danger-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-danger">
+            <span className="inline-flex items-center gap-1 rounded border border-danger-border bg-danger-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-danger-ink">
               <ShieldAlert className="h-3 w-3" aria-hidden="true" />
               {latestTrace.guardrailTriggered}
             </span>
           )}
         </span>
-        {expanded ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+        {expanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
       </button>
 
       {expanded && (
-        <div id={panelId} className="mt-2">
+        <div id={panelId} className="overflow-x-auto pb-2">
           <svg
             viewBox="0 0 360 150"
-            className="w-full h-auto"
+            className="h-auto w-full min-w-[320px]"
             role="img"
             aria-label={graphAriaLabel}
           >
@@ -102,9 +102,9 @@ export function NeuroSanGraph({ latestTrace }: NeuroSanGraphProps) {
                 (activeAgents.has(to.id) || activeTools.has(to.id));
               const stroke = isEdgeActive
                 ? to.gated
-                  ? '#ea580c'
-                  : '#059669'
-                : '#cbd5e1';
+                  ? 'var(--color-negotiate)'
+                  : 'var(--color-brand)'
+                : 'var(--color-line-strong)';
               return (
                 <line
                   key={`${edge.from}-${edge.to}`}
@@ -123,26 +123,26 @@ export function NeuroSanGraph({ latestTrace }: NeuroSanGraphProps) {
               const active = activeAgents.has(node.id);
               const isBlockedRoot = blocked && node.id === 'store_concierge';
               const fill = isBlockedRoot
-                ? '#fef2f2'
+                ? 'var(--color-danger-soft)'
                 : active
                   ? node.gated
-                    ? '#fff7ed'
-                    : '#ecfdf5'
-                  : '#ffffff';
+                    ? 'var(--color-negotiate-soft)'
+                    : 'var(--color-brand-soft)'
+                  : 'var(--color-surface)';
               const stroke = isBlockedRoot
-                ? '#dc2626'
+                ? 'var(--color-danger)'
                 : active
                   ? node.gated
-                    ? '#ea580c'
-                    : '#059669'
-                  : '#cbd5e1';
+                    ? 'var(--color-negotiate)'
+                    : 'var(--color-brand)'
+                  : 'var(--color-line-strong)';
               const textColor = isBlockedRoot
-                ? '#991b1b'
+                ? 'var(--color-danger-ink)'
                 : active
                   ? node.gated
-                    ? '#9a3412'
-                    : '#065f46'
-                  : '#475569';
+                    ? 'var(--color-negotiate-ink)'
+                    : 'var(--color-brand-ink)'
+                  : 'var(--color-ink-muted)';
               return (
                 <g key={node.id}>
                   <rect
@@ -161,7 +161,7 @@ export function NeuroSanGraph({ latestTrace }: NeuroSanGraphProps) {
                     textAnchor="middle"
                     fill={textColor}
                     fontSize="9.5"
-                    fontFamily="JetBrains Mono, ui-monospace, monospace"
+                    fontFamily="var(--font-mono)"
                     fontWeight={active ? 600 : 500}
                   >
                     {node.label}
@@ -172,9 +172,21 @@ export function NeuroSanGraph({ latestTrace }: NeuroSanGraphProps) {
 
             {TOOLS.map((node) => {
               const active = !blocked && activeTools.has(node.id);
-              const fill = active ? (node.gated ? '#fff7ed' : '#ecfdf5') : '#f8fafc';
-              const stroke = active ? (node.gated ? '#ea580c' : '#059669') : '#e2e8f0';
-              const textColor = active ? (node.gated ? '#9a3412' : '#065f46') : '#64748b';
+              const fill = active
+                ? node.gated
+                  ? 'var(--color-negotiate-soft)'
+                  : 'var(--color-brand-soft)'
+                : 'var(--color-surface-muted)';
+              const stroke = active
+                ? node.gated
+                  ? 'var(--color-negotiate)'
+                  : 'var(--color-brand)'
+                : 'var(--color-line)';
+              const textColor = active
+                ? node.gated
+                  ? 'var(--color-negotiate-ink)'
+                  : 'var(--color-brand-ink)'
+                : 'var(--color-ink-subtle)';
               return (
                 <g key={node.id}>
                   <rect
@@ -193,7 +205,7 @@ export function NeuroSanGraph({ latestTrace }: NeuroSanGraphProps) {
                     textAnchor="middle"
                     fill={textColor}
                     fontSize="8.5"
-                    fontFamily="JetBrains Mono, ui-monospace, monospace"
+                    fontFamily="var(--font-mono)"
                     fontWeight={active ? 600 : 400}
                   >
                     {node.label}

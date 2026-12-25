@@ -49,13 +49,14 @@ export function JudgeWalkthroughBar({
 
   return (
     <section
+      data-no-print="true"
       aria-label="Guided demo walkthrough"
       className="mb-5 rounded-xl border border-line bg-surface px-4 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 text-sm">
           <span className="font-semibold text-ink">Judge Walkthrough</span>
-          <span className="tabular-nums rounded-md bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-hover">
+          <span className="tabular-nums rounded-md border border-brand-border bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink">
             {completed}/{steps.length} completed
           </span>
         </div>
@@ -63,7 +64,7 @@ export function JudgeWalkthroughBar({
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss judge walkthrough"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-subtle hover:bg-surface-muted hover:text-ink"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -75,16 +76,16 @@ export function JudgeWalkthroughBar({
             type="button"
             disabled={busy && Boolean(step.disabledWhenBusy)}
             onClick={step.onRun}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition-colors duration-[var(--duration-fast)] disabled:opacity-60 ${
               step.done
-                ? 'border-brand-border bg-brand-soft text-brand-hover'
-                : 'border-line bg-canvas text-ink hover:border-brand hover:bg-brand-soft/40'
+                ? 'border-brand-border bg-brand-soft text-brand-ink hover:bg-brand-soft-hover'
+                : 'border-control-border bg-canvas text-ink hover:border-brand hover:bg-brand-soft'
             }`}
           >
             {step.done ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <Circle className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+              <Circle className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
             )}
             {step.label}
           </button>
