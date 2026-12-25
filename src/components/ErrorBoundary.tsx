@@ -4,6 +4,8 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
   readonly label?: string;
+  readonly overlay?: boolean | undefined;
+  readonly onDismiss?: (() => void) | undefined;
 }
 
 interface ErrorBoundaryState {
@@ -27,10 +29,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const isChunkLoadError = /dynamically imported module|Loading chunk|ChunkLoadError/i.test(
       this.state.errorMessage,
     );
-    return (
+    const content = (
       <section
-        role="alert"
-        className="space-y-4 rounded-xl border border-danger-border bg-danger-soft p-6 text-danger-ink"
+        role={this.props.overlay ? 'alertdialog' : 'alert'}
+        aria-modal={this.props.overlay ? 'true' : undefined}
+        aria-label={this.props.overlay ? `Error loading ${this.props.label ?? 'dialog'}` : undefined}
+        className={`space-y-4 rounded-xl border border-danger-border bg-danger-soft p-6 text-danger-ink ${
+          this.props.overlay ? 'w-full max-w-md shadow-2xl' : ''
+        }`}
       >
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -52,6 +58,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               Try Again
             </button>
           )}
+          {this.props.onDismiss && (
+            <button
+              type="button"
+              onClick={this.props.onDismiss}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-control-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
+            >
+              Dismiss
+            </button>
+          )}
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -65,6 +80,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </button>
         </div>
       </section>
+    );
+    if (!this.props.overlay) return content;
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="presentation">
+        {content}
+      </div>
     );
   }
 }

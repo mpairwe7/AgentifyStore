@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -150,6 +151,28 @@ describe('W3C DTCG 2025.10 tokens, CSS parity & WCAG 2.2 AA contrast', () => {
       const actual = cssDarkAttr[name] ?? lightFallback;
       expect(actual, `dark --color-${name}`).toBe(expected);
     }
+  });
+
+  it('keeps inline theme script SHA-256 hash matched across index.html, vercel.json, and lighthouse-audit.mjs', () => {
+    const html = readFileSync(resolve(ROOT, 'index.html'), 'utf-8');
+    const inlineScript = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+    expect(inlineScript.length).toBeGreaterThan(0);
+    const digest = `'sha256-${createHash('sha256').update(inlineScript, 'utf-8').digest('base64')}'`;
+
+    const vercelConfig = JSON.parse(readFileSync(resolve(ROOT, 'vercel.json'), 'utf-8')) as {
+      headers: { headers: { key: string; value: string }[] }[];
+    };
+    const vercelCsp = vercelConfig.headers
+      .flatMap((rule) => rule.headers)
+      .find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+    expect(vercelCsp).toContain(digest);
+    expect(vercelCsp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    expect(vercelCsp).not.toContain('upgrade-insecure-requests');
+
+    const lhScript = readFileSync(resolve(ROOT, 'scripts/lighthouse-audit.mjs'), 'utf-8');
+    expect(lhScript).toContain(digest);
+    expect(lhScript).toContain(vercelCsp);
+    expect(lhScript).not.toContain('upgrade-insecure-requests');
   });
 
   it('contains zero raw hex literals, focus:outline-none, or dark-breaking classes in UI source', () => {

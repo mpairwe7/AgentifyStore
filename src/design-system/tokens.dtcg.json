@@ -51,9 +51,9 @@
       "red-ink-dark": { "$type": "color", "$value": "#2a0404" }
     },
     "font": {
-      "display": { "$type": "fontFamily", "$value": ["Rubik", "ui-sans-serif", "system-ui", "sans-serif"] },
-      "sans": { "$type": "fontFamily", "$value": ["Nunito Sans", "ui-sans-serif", "system-ui", "sans-serif"] },
-      "mono": { "$type": "fontFamily", "$value": ["JetBrains Mono", "ui-monospace", "monospace"] }
+      "display": { "$type": "fontFamily", "$value": ["Rubik Variable", "Rubik", "ui-sans-serif", "system-ui", "sans-serif"] },
+      "sans": { "$type": "fontFamily", "$value": ["Nunito Sans Variable", "Nunito Sans", "ui-sans-serif", "system-ui", "sans-serif"] },
+      "mono": { "$type": "fontFamily", "$value": ["JetBrains Mono Variable", "JetBrains Mono", "ui-monospace", "monospace"] }
     },
     "motion": {
       "duration-fast": { "$type": "duration", "$value": "150ms" }

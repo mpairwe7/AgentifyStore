@@ -112,7 +112,7 @@ describe('AgentifyStore end-to-end UI flow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /View specifications for NeuroNode Edge X4 Compute Kit/i }));
-    expect(screen.getByRole('dialog', { name: /Product details for NeuroNode Edge X4 Compute Kit/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /Product details for NeuroNode Edge X4 Compute Kit/i })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Close product details/i }));
 
     await user.click(screen.getByRole('button', { name: /Protocols & Trust/i }));

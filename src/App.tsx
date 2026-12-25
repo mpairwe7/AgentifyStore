@@ -11,12 +11,8 @@ import {
   Wand2,
 } from 'lucide-react';
 import { AgentConciergePanel } from './components/AgentConciergePanel';
-import { ApprovalGateModal } from './components/ApprovalGateModal';
-import { CartDrawer } from './components/CartDrawer';
-import { CompareModal } from './components/CompareModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { JudgeWalkthroughBar } from './components/JudgeWalkthroughBar';
-import { ProductDetailModal } from './components/ProductDetailModal';
 import { StorefrontCatalog } from './components/StorefrontCatalog';
 import { ThemeToggle } from './components/ThemeToggle';
 import { ToastRegion, type ToastItem } from './components/ToastRegion';
@@ -29,6 +25,10 @@ const loadPeers = () => import('./components/PeerFederationPanel');
 const loadProtocols = () => import('./components/ProtocolInspectorPanel');
 const loadOtari = () => import('./components/OtariObservabilityPanel');
 const loadGenerator = () => import('./components/StoreGeneratorPanel');
+const loadCartDrawer = () => import('./components/CartDrawer');
+const loadCompareModal = () => import('./components/CompareModal');
+const loadProductDetailModal = () => import('./components/ProductDetailModal');
+const loadApprovalGateModal = () => import('./components/ApprovalGateModal');
 
 const PeerFederationPanel = lazy(() =>
   loadPeers().then((m) => ({ default: m.PeerFederationPanel })),
@@ -41,6 +41,18 @@ const OtariObservabilityPanel = lazy(() =>
 );
 const StoreGeneratorPanel = lazy(() =>
   loadGenerator().then((m) => ({ default: m.StoreGeneratorPanel })),
+);
+const CartDrawer = lazy(() =>
+  loadCartDrawer().then((m) => ({ default: m.CartDrawer })),
+);
+const CompareModal = lazy(() =>
+  loadCompareModal().then((m) => ({ default: m.CompareModal })),
+);
+const ProductDetailModal = lazy(() =>
+  loadProductDetailModal().then((m) => ({ default: m.ProductDetailModal })),
+);
+const ApprovalGateModal = lazy(() =>
+  loadApprovalGateModal().then((m) => ({ default: m.ApprovalGateModal })),
 );
 
 type WorkspaceView = 'store' | 'peers' | 'protocols' | 'otari' | 'generator';
@@ -151,7 +163,7 @@ export function App() {
       <div id="app-shell">
         <header className="sticky top-0 z-40 border-b border-line bg-surface">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 shrink-0 items-center gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-on">
                 <Bot className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -194,10 +206,10 @@ export function App() {
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span aria-hidden="true" className="text-[11px] leading-tight lg:text-xs xl:hidden">
+                    <span aria-hidden="true" className="text-[11px] leading-tight lg:text-xs 2xl:hidden">
                       {item.shortLabel}
                     </span>
-                    <span className="sr-only xl:not-sr-only xl:text-sm">{item.label}</span>
+                    <span className="sr-only 2xl:not-sr-only 2xl:text-sm">{item.label}</span>
                   </button>
                 );
               })}
@@ -210,6 +222,8 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
+                onPointerEnter={() => void loadCartDrawer().catch(() => {})}
+                onFocus={() => void loadCartDrawer().catch(() => {})}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-control-border bg-canvas px-3 text-sm font-semibold text-ink transition-colors duration-[var(--duration-fast)] hover:border-brand hover:bg-brand-soft sm:px-3.5"
               >
                 <ShoppingCart className="h-4 w-4 text-brand" aria-hidden="true" />
@@ -381,51 +395,82 @@ export function App() {
         </footer>
       </div>
 
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        totals={store.totals}
-        shippingQuotes={store.shippingQuotes}
-        selectedShipping={store.selectedShipping}
-        negotiationHistory={store.negotiationHistory}
-        onSelectShipping={store.selectShippingOption}
-        onSetQuantity={store.setCartQuantity}
-        onRemoveItem={handleRemoveFromCart}
-        onNegotiate={store.negotiate}
-        onProceedToApproval={() => {
-          setCartOpen(false);
-          void store.openApprovalGate();
-        }}
-      />
+      {cartOpen && (
+        <ErrorBoundary overlay label="Cart drawer" onDismiss={() => setCartOpen(false)}>
+          <Suspense fallback={null}>
+            <CartDrawer
+              open={cartOpen}
+              onClose={() => setCartOpen(false)}
+              totals={store.totals}
+              shippingQuotes={store.shippingQuotes}
+              selectedShipping={store.selectedShipping}
+              negotiationHistory={store.negotiationHistory}
+              onSelectShipping={store.selectShippingOption}
+              onSetQuantity={store.setCartQuantity}
+              onRemoveItem={handleRemoveFromCart}
+              onNegotiate={store.negotiate}
+              onProceedToApproval={() => {
+                setCartOpen(false);
+                void store.openApprovalGate();
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
-      <CompareModal
-        open={compareOpen}
-        products={store.comparedProducts}
-        onClose={() => setCompareOpen(false)}
-        onAddToCart={(id) => {
-          handleAddToCart(id, 1);
-          setCompareOpen(false);
-        }}
-      />
+      {compareOpen && (
+        <ErrorBoundary overlay label="Compare modal" onDismiss={() => setCompareOpen(false)}>
+          <Suspense fallback={null}>
+            <CompareModal
+              open={compareOpen}
+              products={store.comparedProducts}
+              onClose={() => setCompareOpen(false)}
+              onAddToCart={(id) => {
+                handleAddToCart(id, 1);
+                setCompareOpen(false);
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
-      <ProductDetailModal
-        product={inspectedProduct}
-        trustScore={inspectedProduct ? store.reliabilityScores[inspectedProduct.id] : undefined}
-        conciergeBusy={store.conciergeBusy}
-        onClose={() => setInspectedProduct(null)}
-        onAddToCart={(id) => handleAddToCart(id, 1)}
-        onAskConcierge={(prompt) => void store.sendPrompt(prompt)}
-      />
+      {inspectedProduct !== null && (
+        <ErrorBoundary overlay label="Product details" onDismiss={() => setInspectedProduct(null)}>
+          <Suspense fallback={null}>
+            <ProductDetailModal
+              product={inspectedProduct}
+              trustScore={store.reliabilityScores[inspectedProduct.id]}
+              conciergeBusy={store.conciergeBusy}
+              onClose={() => setInspectedProduct(null)}
+              onAddToCart={(id) => handleAddToCart(id, 1)}
+              onAskConcierge={(prompt) => void store.sendPrompt(prompt)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
-      <ApprovalGateModal
-        pending={store.pendingApproval}
-        completedReceipt={store.completedReceipt}
-        signing={store.signingApproval}
-        error={store.approvalError}
-        onApproveAndSign={(rail) => void store.approveAndSignCheckout(rail)}
-        onDecline={store.declineApproval}
-        onCloseReceipt={store.clearCompletedReceipt}
-      />
+      {(store.pendingApproval !== null || store.completedReceipt !== null || store.approvalError !== null) && (
+        <ErrorBoundary
+          overlay
+          label="AP2 approval gate"
+          onDismiss={() => {
+            if (store.completedReceipt) store.clearCompletedReceipt();
+            else store.declineApproval();
+          }}
+        >
+          <Suspense fallback={null}>
+            <ApprovalGateModal
+              pending={store.pendingApproval}
+              completedReceipt={store.completedReceipt}
+              signing={store.signingApproval}
+              error={store.approvalError}
+              onApproveAndSign={(rail) => void store.approveAndSignCheckout(rail)}
+              onDecline={store.declineApproval}
+              onCloseReceipt={store.clearCompletedReceipt}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       <ToastRegion toast={toast} onDismiss={dismissToast} />
     </div>

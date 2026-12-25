@@ -4,6 +4,27 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-QzUHUy6O5MlyzCEeq8xcDiCjRV0EQZ1FOuQYp1JgXuU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
       "source": "/(agent-manifest\\.json|links\\.json|runtime\\.js)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
@@ -59,7 +80,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!\\.well-known/|networks/|peers/|assets/|agent-manifest\\.json|links\\.json|runtime\\.js|.*\\..*).*)",
+      "source": "/((?!\\.well-known/|networks/|peers/|assets/|agent-manifest\\.json|links\\.json|runtime\\.js|site\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
