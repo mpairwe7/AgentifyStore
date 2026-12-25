@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -117,6 +117,28 @@ function loadKnownPrivateScalars() {
   return scalars;
 }
 
+function loadEnvLocal() {
+  const envPath = resolve(ROOT, '.env.local');
+  if (!existsSync(envPath)) return;
+  const lines = readFileSync(envPath, 'utf-8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || process.env[key] !== undefined) continue;
+    let value = trimmed.slice(eq + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
+
 async function main() {
   const runtimePath = resolve(DIST_DIR, 'runtime.js');
   const runtimeSource = readFileSync(runtimePath, 'utf-8');
@@ -125,6 +147,7 @@ async function main() {
   assert(!/\bimport\s*\(/.test(runtimeSource), 'dist/runtime.js must have zero dynamic imports');
   assert(runtimeSource.length < 120 * 1024, `dist/runtime.js exceeds 120 kB raw (${runtimeSource.length} bytes)`);
 
+  loadEnvLocal();
   const knownPrivateScalars = loadKnownPrivateScalars();
   const forbiddenMarkers = ['DEMO ONLY — non-production'];
 
