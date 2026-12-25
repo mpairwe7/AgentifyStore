@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createUserApprovalMandates } from '../crypto/ap2';
 import type { ManifestVerificationResult } from '../crypto/jws';
 import { PUBLIC_CATALOG, type CatalogFilter } from '../domain/catalog';
@@ -128,11 +128,67 @@ export function useAgentifyStore() {
   }, [bump]);
 
   const runtime = runtimeRef.current!;
+  const deferredQuery = useDeferredValue(filter.query ?? '');
 
   const products = useMemo(() => {
     void revision;
-    return runtime.searchProducts(filter);
-  }, [runtime, filter, revision]);
+    const nextFilter: CatalogFilter = {
+      query: deferredQuery,
+      ...(filter.category !== undefined ? { category: filter.category } : {}),
+      ...(filter.sort !== undefined ? { sort: filter.sort } : {}),
+      ...(filter.maxPriceCents !== undefined ? { maxPriceCents: filter.maxPriceCents } : {}),
+      ...(filter.bundleTag !== undefined ? { bundleTag: filter.bundleTag } : {}),
+    };
+    return runtime.searchProducts(nextFilter);
+  }, [runtime, filter.category, filter.sort, filter.maxPriceCents, filter.bundleTag, deferredQuery, revision]);
+
+  const comparedProducts = useMemo(() => {
+    void revision;
+    return runtime.compare(compareIds);
+  }, [runtime, compareIds, revision]);
+
+  const shippingQuotes = useMemo(() => {
+    void revision;
+    return runtime.getShippingQuotes();
+  }, [runtime, revision]);
+
+  const selectedShipping = useMemo(() => {
+    void revision;
+    return runtime.getSelectedShipping();
+  }, [runtime, revision]);
+
+  const negotiationHistory = useMemo(() => {
+    void revision;
+    return runtime.getNegotiationHistory();
+  }, [runtime, revision]);
+
+  const reliabilityScores = useMemo(() => {
+    void revision;
+    return runtime.getReliabilityScores();
+  }, [runtime, revision]);
+
+  const otariStats = useMemo(() => {
+    void revision;
+    return runtime.otari.getStats();
+  }, [runtime, revision]);
+
+  const traces = useMemo(() => {
+    void revision;
+    return runtime.getTraces();
+  }, [runtime, revision]);
+
+  const orders = useMemo(() => {
+    void revision;
+    return runtime.getOrders();
+  }, [runtime, revision]);
+
+  const clearCompletedReceipt = useCallback(() => setCompletedReceipt(null), []);
+
+  const clearTraces = useCallback(() => {
+    runtime.clearTraces();
+    void storeRef.current.delete(PERSISTENCE_KEYS.traces);
+    bump();
+  }, [runtime, bump]);
 
   const totals = useMemo(() => {
     void revision;
@@ -251,9 +307,6 @@ export function useAgentifyStore() {
         }
         const report = runtime.peers.getLastFirewallReport();
         if (report) setLastFirewallReport(report);
-        void storeRef.current.set(PERSISTENCE_KEYS.traces, runtime.getTraces());
-        void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
-        bump();
       } catch (error) {
         const errorText = error instanceof Error ? error.message : 'Agent request failed';
         msgSeqRef.current += 1;
@@ -266,10 +319,10 @@ export function useAgentifyStore() {
             agentHops: ['store_concierge'],
           },
         ]);
+      } finally {
         void storeRef.current.set(PERSISTENCE_KEYS.traces, runtime.getTraces());
         void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
         bump();
-      } finally {
         setConciergeBusy(false);
       }
     },
@@ -456,17 +509,17 @@ export function useAgentifyStore() {
   return {
     products,
     totalCatalogCount: PUBLIC_CATALOG.length,
-    comparedProducts: runtime.compare(compareIds),
+    comparedProducts,
     filter,
     setFilter,
     compareIds,
     toggleCompare,
     totals,
-    shippingQuotes: runtime.getShippingQuotes(),
-    selectedShipping: runtime.getSelectedShipping(),
+    shippingQuotes,
+    selectedShipping,
     selectShippingOption,
-    negotiationHistory: runtime.getNegotiationHistory(),
-    reliabilityScores: runtime.getReliabilityScores(),
+    negotiationHistory,
+    reliabilityScores,
     messages,
     conciergeBusy,
     sendPrompt,
@@ -483,7 +536,7 @@ export function useAgentifyStore() {
     openApprovalGate,
     approveAndSignCheckout,
     declineApproval,
-    clearCompletedReceipt: () => setCompletedReceipt(null),
+    clearCompletedReceipt,
     peers,
     consentsMap,
     verificationsMap,
@@ -497,18 +550,14 @@ export function useAgentifyStore() {
     addCustomPeer,
     otariConfig,
     hasVirtualKey,
-    otariStats: runtime.otari.getStats(),
+    otariStats,
     otariTestStatus,
     testingOtari,
     saveOtariConfig,
     clearOtariKey,
     testOtariConnection,
-    traces: runtime.getTraces(),
-    orders: runtime.getOrders(),
-    clearTraces: () => {
-      runtime.clearTraces();
-      void storeRef.current.delete(PERSISTENCE_KEYS.traces);
-      bump();
-    },
+    traces,
+    orders,
+    clearTraces,
   };
 }
