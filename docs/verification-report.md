@@ -1,6 +1,6 @@
 # AgentifyStore Verification Report
 
-All numbers below come directly from executing commands on branch `feat/design-system-a11y-mobile-2026` (Node `v26.15.1`, Python `3.13.5`, 12 CPU cores, 1m loadavg `6.31`).
+All numbers below come directly from executing commands on branch `feat/lighthouse-2026-optimization` (Node `v26.15.1`, Python `3.13.5`, 12 CPU cores, 1m loadavg `1.94`).
 
 ## Automated Test & Build Results
 
@@ -8,12 +8,13 @@ All numbers below come directly from executing commands on branch `feat/design-s
 |---|---|---|
 | Artifact generation & self-verify | `npm run build:artifacts` | PASS — all store and peer manifests signed and Ed25519 self-verified |
 | Standalone runtime bundle | `npm run build:runtime` | PASS — `public/runtime.js` `114,557 B` raw (`32,191 B` gzip), 0 bare imports, 0 dynamic `import()` |
-| Production app build (code-split) | `npm run build` | PASS — `index.html` `2.84 kB` (`1.17 kB` gzip), CSS `40.58 kB` (`8.28 kB` gzip), main JS `381.65 kB` (`114.50 kB` gzip; down from eager `426.14 kB` / `126.40 kB` gzip) + 4 lazy tab chunks (`PeerFederationPanel` `7.64 kB`, `OtariObservabilityPanel` `13.93 kB`, `ProtocolInspectorPanel` `21.29 kB`, `StoreGeneratorPanel` `30.11 kB`) |
+| Production app build (code-split) | `npm run build` | PASS — `index.html` `2.50 kB` (`1.05 kB` gzip), CSS `43.23 kB` (`9.06 kB` gzip), 5 variable WOFF2 subsets (`nunito-sans-extra` `10.66 kB`, `jetbrains-mono-extra` `12.30 kB`, `nunito-sans-latin` `31.60 kB`, `rubik-latin` `34.37 kB`, `jetbrains-mono-latin` `38.48 kB`), main JS `354.61 kB` (`109.49 kB` gzip; down from eager `426.14 kB` / `126.40 kB` gzip and PR #4 `381.65 kB` / `114.50 kB` gzip) + 8 lazy chunks (`CompareModal` `3.19 kB`, `ProductDetailModal` `3.79 kB`, `PeerFederationPanel` `7.70 kB`, `CartDrawer` `8.24 kB`, `ApprovalGateModal` `11.99 kB`, `OtariObservabilityPanel` `14.07 kB`, `ProtocolInspectorPanel` `21.39 kB`, `StoreGeneratorPanel` `30.31 kB`) with `.map` source maps |
 | Strict TypeScript | `npm run typecheck` | PASS — 0 errors (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
-| Unit, crypto, runtime, guardrails, auditor, generator, DTCG/a11y & React E2E | `npm test` | PASS — 7/7 files, 40/40 tests in `5.54s` |
-| Python CodedTool & MCP parity | `npm run test:server` | PASS — 5/5 tests in `0.010s` |
+| Unit, crypto, runtime, guardrails, auditor, generator, DTCG/a11y & React E2E | `npm test` | PASS — 7/7 files, 41/41 tests in `5.98s` |
+| Python CodedTool & MCP parity | `npm run test:server` | PASS — 5/5 tests in `0.005s` |
 | Live served `dist/` proof | `node scripts/verify-dist.mjs` | PASS — 18/18 CORS endpoints verified, 3 private Ed25519 scalars scanned absent across `public/` + `dist/` |
 | Open Agentic Web conformance CLI | `node scripts/oaw-check.mjs --dist` | PASS — Stage 1 `PASS`, `12/12` (`100%`) |
+| Local Lighthouse 13 audit (Mobile & Desktop) | `node scripts/lighthouse-audit.mjs --dist --min-score 98` (5 runs) | PASS — Mobile median `100/100/100/100` (`Perf 99–100`), Desktop median `100/100/100/100`, `0` console errors |
 
 ## Blast-Radius Safety Proofs (`scripts/verify-dist.mjs`, `oaw-check.mjs` & tests)
 
@@ -39,3 +40,30 @@ Checklist notes:
 - **Errors:** `0` across all 450 measured trials.
 - **Work verified:** every Side A trial asserted `done.ok && turn.trace.tokens === 0`; every Side B trial verified both manifest and links Ed25519 signatures.
 - **End-to-end relevance:** deterministic shopping tasks finish in `< 4 ms` locally with `0` tokens instead of multi-second LLM calls.
+
+## Lighthouse 13 Audit (Mobile & Desktop — `benchmark-checklist`)
+
+### Pre-Optimization Live Baseline (1 run, `https://agentifystore.vercel.app`, commit `0f3f3c0`)
+
+Single-run live CDN baseline recorded before branch optimizations (not directly apples-to-apples with loopback `--dist`; post-deploy live 3-run verification runs after merging PR #5):
+
+| Profile | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | SI |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mobile | `87` | `100` | `100` | `100` | `2.5 s` | `2.5 s` | `150 ms` | `0.127` | `3.1 s` |
+| Desktop | `99` | `100` | `100` | `100` | `0.8 s` | `0.8 s` | `0 ms` | `0.017` | `0.9 s` |
+
+Baseline blockers: render-blocking external Google Fonts CSS (`1,161 ms` + app CSS `274 ms` = `1,270 ms` mobile est. savings), late `font-display: swap` layout shift (`CLS 0.127` mobile), `48 KiB` unused JS, and missing CSP/HSTS/COOP/Permissions-Policy headers, `robots.txt`, `sitemap.xml`, `site.webmanifest`, and canonical URL.
+
+### Post-Optimization Local `dist/` Verification (5 runs, `http://127.0.0.1`, loadavg `1.94`, 12 CPUs)
+
+| Profile | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS | SI | Console Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mobile (median, range) | `100` (`99–100`) | `100` (`100–100`) | `100` (`100–100`) | `100` (`100–100`) | `755.84 ms` (`755.59–756.2`) | `755.84 ms` (`755.59–756.2`) | `87.53 ms` (`67.58–139`) | `0` (`0–0`) | `755.84 ms` (`755.59–756.2`) | `0` |
+| Desktop (median, range) | `100` (`100–100`) | `100` (`100–100`) | `100` (`100–100`) | `100` (`100–100`) | `209.09 ms` (`208.07–217.31`) | `209.09 ms` (`208.07–217.31`) | `0 ms` (`0–44.5`) | `0` (`0–0`) | `242.39 ms` (`231.58–370.15`) | `0` |
+
+Environment-independent deltas and checklist notes:
+- **Limiter:** single-core JS parse/hydrate (`46 KiB` unused JS remaining in main chunk) and single render-blocking stylesheet (`130 ms` mobile est. savings).
+- **Zero external font origins:** self-hosted variable WOFF2 subsets (`src/fonts.css`) with `assetsInlineLimit: 0` (prevents `data:` CSP errors) and `font-display: optional` (eliminates late font-swap CLS). Includes `extra` subsets for `Nunito Sans Variable` (`CO₂`) and `JetBrains Mono Variable` (`→`).
+- **CSP SHA-256 inline theme bootstrap:** replaced blocking external `theme-init.js` with SHA-256-hashed inline script in `index.html`, matched verbatim across `vercel.json` and `scripts/lighthouse-audit.mjs` by `tests/design-system-a11y.test.tsx` (no `'unsafe-inline'` in `script-src`, no `upgrade-insecure-requests` so local HTTP Otari/auditor fetches remain intact).
+- **Header & bundle hardening:** lazy-loaded 4 modals behind overlay-aware `ErrorBoundary` (main JS `381.65 kB` → `354.61 kB`, `109.49 kB` gzip), fixed `1350px` desktop header `target-size` overlap via `2xl` label breakpoint + `shrink-0`, added `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, immutable `/assets/*` caching, `robots.txt`, `sitemap.xml`, `site.webmanifest`, and canonical/OG URLs.
+- **Errors & work verified:** `0` console errors and `0` failed audits in Accessibility/Best Practices/SEO across all 5 Mobile and 5 Desktop runs.

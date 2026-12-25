@@ -42,8 +42,9 @@ describe('RFC 8785 JCS canonicalization', () => {
     expect(() => canonicalizeJson('\udead')).toThrow();
     expect(() => canonicalizeJson({ ['\ud800']: 1 })).toThrow();
     expect(canonicalizeJson('😀')).toBe('"😀"');
-    // eslint-disable-next-line no-sparse-arrays
-    expect(canonicalizeJson([1, , 3])).toBe('[1,null,3]');
+    const sparse: unknown[] = [1, 2, 3];
+    delete sparse[1];
+    expect(canonicalizeJson(sparse)).toBe('[1,null,3]');
     expect(canonicalizeJson(new Array(1))).toBe('[null]');
   });
 });
@@ -137,7 +138,12 @@ describe('Generated public/ manifests', () => {
 
   it('never leaks private Ed25519 scalar d anywhere inside public/', () => {
     const files = collectFiles(PUBLIC_DIR).filter(
-      (file) => !file.endsWith('.js') && !file.endsWith('.hocon') && !file.endsWith('.svg'),
+      (file) =>
+        !file.endsWith('.js') &&
+        !file.endsWith('.hocon') &&
+        !file.endsWith('.svg') &&
+        !file.endsWith('.txt') &&
+        !file.endsWith('.xml'),
     );
     for (const file of files) {
       const text = readFileSync(file, 'utf-8');

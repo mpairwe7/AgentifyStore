@@ -1,0 +1,17 @@
+{
+  "name": "AgentifyStore — Open Agentic Web Commerce Runtime",
+  "short_name": "AgentifyStore",
+  "description": "Browser-native Open Agentic Web (OAW 0.3) storefront with Neuro SAN multi-agent runtime, Mozilla Otari BYOK routing, signed A2A/UCP/ARD manifests, and AP2 approval gates.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

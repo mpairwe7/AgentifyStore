@@ -5,6 +5,10 @@ import tailwindcss from '@tailwindcss/postcss';
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    sourcemap: true,
+    assetsInlineLimit: 0,
+  },
   css: {
     postcss: {
       plugins: [tailwindcss()],
