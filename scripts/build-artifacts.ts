@@ -13,7 +13,50 @@ const ROOT = resolve(import.meta.dirname, '..');
 const PUBLIC_DIR = resolve(ROOT, 'public');
 const ISSUED_AT = '2026-12-20T00:00:00Z';
 const VALID_UNTIL = '2027-12-20T00:00:00Z';
-const SITE_ORIGIN = process.env['AGENTIFY_SITE_ORIGIN'] ?? 'https://agentifystore.example';
+
+function loadEnvLocal(): void {
+  const envPath = resolve(ROOT, '.env.local');
+  if (!existsSync(envPath)) return;
+  const lines = readFileSync(envPath, 'utf-8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || process.env[key] !== undefined) continue;
+    let value = trimmed.slice(eq + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
+
+function resolveSiteOrigin(): { origin: string; host: string } {
+  const explicit = process.env['AGENTIFY_SITE_ORIGIN']?.trim();
+  const vercelProd = process.env['VERCEL_PROJECT_PRODUCTION_URL']?.trim();
+  const vercelUrl = process.env['VERCEL_URL']?.trim();
+  const raw = explicit
+    ? explicit
+    : vercelProd
+      ? `https://${vercelProd.replace(/^https?:\/\//i, '').replace(/\/+$/g, '')}`
+      : vercelUrl
+        ? `https://${vercelUrl.replace(/^https?:\/\//i, '').replace(/\/+$/g, '')}`
+        : 'https://agentifystore.example';
+  const parsed = new URL(raw);
+  const isLoopback = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
+    throw new Error(`Invalid site origin protocol '${parsed.protocol}'; HTTPS is required (or HTTP for localhost)`);
+  }
+  return { origin: parsed.origin, host: parsed.hostname };
+}
+
+loadEnvLocal();
+const { origin: SITE_ORIGIN, host: SITE_HOST } = resolveSiteOrigin();
 
 function writeText(relativePath: string, content: string): void {
   const fullPath = resolve(PUBLIC_DIR, relativePath);
@@ -172,7 +215,7 @@ async function main(): Promise<void> {
     publisher: {
       name: 'AgentifyStore',
       origin: SITE_ORIGIN,
-      did: 'did:web:agentifystore.example',
+      did: `did:web:${SITE_HOST}`,
     },
     front_agent: network.frontAgent,
     network_definition: '/networks/agentify_store.network.json',
@@ -479,8 +522,8 @@ async function main(): Promise<void> {
       version: '1.0',
       publisher: {
         name: 'AgentifyStore',
-        domain: 'agentifystore.example',
-        did: 'did:web:agentifystore.example',
+        domain: SITE_HOST,
+        did: `did:web:${SITE_HOST}`,
         nanda_handle: 'urn:nanda:agentifystore:concierge',
       },
       resources: [
@@ -589,7 +632,7 @@ async function main(): Promise<void> {
         license: 'MIT',
       },
       verification: {
-        issuer: 'did:web:agentifystore.example',
+        issuer: `did:web:${SITE_HOST}`,
         kid: storeKey.kid,
         valid_until: VALID_UNTIL,
         algorithm: 'EdDSA (Ed25519 + RFC 8785 JCS)',
