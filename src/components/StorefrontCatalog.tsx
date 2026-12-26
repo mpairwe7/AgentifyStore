@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpDown, Check, GitCompare, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronDown, GitCompare, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { CATEGORY_LABELS, type CatalogFilter } from '../domain/catalog';
 import { formatUsd, type ProductCategory, type PublicProduct } from '../domain/types';
 import type { PeerReliabilityScore } from '../runtime/peers';
@@ -72,7 +72,7 @@ export function StorefrontCatalog({
       aria-label="Product catalog"
       className="min-w-0 flex-1 scroll-mt-20 space-y-5"
     >
-      <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface p-4 shadow-xs">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-ink">
@@ -80,7 +80,7 @@ export function StorefrontCatalog({
             </h1>
             <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
               Showing <span className="tabular-nums font-medium text-ink">{products.length}</span> of{' '}
-              <span className="tabular-nums">{totalCatalogCount}</span> items priced in integer cents. Bundle 3+ items or 2+ categories for 5% off automatically.
+              <span className="tabular-nums">{totalCatalogCount}</span> items. Bundle 3+ items or 2+ categories for 5% off automatically.
             </p>
           </div>
           {compareIds.length >= 2 && (
@@ -116,7 +116,7 @@ export function StorefrontCatalog({
               className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas pr-4 pl-10 text-sm text-ink placeholder:text-ink-subtle transition-colors focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             />
           </div>
-          <label className="relative flex items-center sm:w-48">
+          <label className="relative flex items-center sm:w-52">
             <ArrowUpDown
               className="pointer-events-none absolute left-3 h-4 w-4 text-ink-subtle"
               aria-hidden="true"
@@ -131,13 +131,17 @@ export function StorefrontCatalog({
                   value === 'price_asc' || value === 'price_desc' || value === 'name' ? value : 'featured';
                 onFilterChange({ ...filter, sort });
               }}
-              className="min-h-[44px] w-full appearance-none rounded-lg border border-control-border bg-canvas pr-4 pl-9 text-sm font-medium text-ink transition-colors focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="min-h-[44px] w-full appearance-none truncate rounded-lg border border-control-border bg-canvas pr-9 pl-9 text-sm font-medium text-ink transition-colors focus-visible:border-brand focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <option value="featured">Sort: Featured</option>
               <option value="price_asc">Price: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
               <option value="name">Name: A to Z</option>
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 h-4 w-4 text-ink-subtle"
+              aria-hidden="true"
+            />
           </label>
         </form>
 
@@ -153,7 +157,7 @@ export function StorefrontCatalog({
                 className={`min-h-[44px] rounded-lg border px-3.5 text-sm font-medium transition-colors duration-[var(--duration-fast)] ${
                   active
                     ? 'border-brand bg-brand text-brand-on'
-                    : 'border-control-border bg-canvas text-ink-muted hover:border-brand hover:text-ink'
+                    : 'border-control-border bg-surface-muted/70 text-ink-muted hover:border-brand hover:bg-brand-soft hover:text-ink'
                 }`}
               >
                 {CATEGORY_LABELS[category]}
@@ -164,7 +168,7 @@ export function StorefrontCatalog({
             <button
               type="button"
               onClick={() => onFilterChange({ category: 'all', query: '', sort: filter.sort ?? 'featured' })}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-line bg-surface-muted px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-control-border bg-surface-muted px-3 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Clear filters
@@ -194,7 +198,7 @@ export function StorefrontCatalog({
             return (
               <article
                 key={product.id}
-                className="catalog-card flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors duration-[var(--duration-fast)] hover:border-line-strong"
+                className="catalog-card flex flex-col rounded-xl border border-line bg-surface p-4 shadow-xs transition-colors duration-[var(--duration-fast)] hover:border-line-strong"
               >
                 <button
                   type="button"
@@ -205,13 +209,13 @@ export function StorefrontCatalog({
                   <ProductArtwork variant={product.artworkVariant} />
                 </button>
 
-                <div className="mt-3 flex items-start justify-between gap-2">
+                <div className="mt-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="text-base font-semibold leading-snug text-ink">
                       <button
                         type="button"
                         onClick={() => onInspectProduct(product)}
-                        className="text-left hover:text-brand-ink hover:underline"
+                        className="block w-full text-left hover:text-brand-ink hover:underline sm:min-h-[2.75rem]"
                       >
                         {product.name}
                       </button>

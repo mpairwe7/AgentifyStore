@@ -52,7 +52,7 @@ export function useDialogFocus(
       initialFocusRef?.current ??
       container?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ??
       container;
-    focusTarget?.focus();
+    focusTarget?.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (dialogStack[dialogStack.length - 1] !== token) return;
@@ -82,7 +82,11 @@ export function useDialogFocus(
       if (!first || !last) return;
 
       if (event.shiftKey) {
-        if (document.activeElement === first || !container.contains(document.activeElement)) {
+        if (
+          document.activeElement === container ||
+          document.activeElement === first ||
+          !container.contains(document.activeElement)
+        ) {
           event.preventDefault();
           last.focus();
         }

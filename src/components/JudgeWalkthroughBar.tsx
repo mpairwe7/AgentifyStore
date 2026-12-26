@@ -51,35 +51,35 @@ export function JudgeWalkthroughBar({
     <section
       data-no-print="true"
       aria-label="Guided demo walkthrough"
-      className="mb-5 rounded-xl border border-line bg-surface px-4 py-3"
+      className="mb-4 rounded-xl border border-line bg-surface px-3.5 py-2.5 shadow-xs sm:px-4 xl:flex xl:items-center xl:justify-between xl:gap-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 text-sm">
-          <span className="font-semibold text-ink">Judge Walkthrough</span>
-          <span className="tabular-nums rounded-md border border-brand-border bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink">
-            {completed}/{steps.length} completed
+      <div className="flex flex-nowrap items-center justify-between gap-2 xl:shrink-0">
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <span className="truncate font-semibold text-ink">Judge Walkthrough</span>
+          <span className="tabular-nums shrink-0 rounded-md border border-brand-border bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink">
+            {completed}/{steps.length}
           </span>
         </div>
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss judge walkthrough"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink xl:hidden"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      <div className="-mx-1.5 mt-0.5 flex flex-nowrap gap-2 overflow-x-auto px-1.5 py-1.5 md:m-0 md:mt-2 md:flex-wrap md:overflow-visible md:p-0 xl:m-0 xl:flex-1 xl:justify-center xl:p-0">
         {steps.map((step) => (
           <button
             key={step.id}
             type="button"
             disabled={busy && Boolean(step.disabledWhenBusy)}
             onClick={step.onRun}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition-colors duration-[var(--duration-fast)] disabled:opacity-60 ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-[var(--duration-fast)] disabled:opacity-60 ${
               step.done
                 ? 'border-brand-border bg-brand-soft text-brand-ink hover:bg-brand-soft-hover'
-                : 'border-control-border bg-canvas text-ink hover:border-brand hover:bg-brand-soft'
+                : 'border-control-border bg-surface-muted/70 text-ink hover:border-brand hover:bg-brand-soft'
             }`}
           >
             {step.done ? (
@@ -91,6 +91,14 @@ export function JudgeWalkthroughBar({
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss judge walkthrough"
+        className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink xl:inline-flex"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
     </section>
   );
 }

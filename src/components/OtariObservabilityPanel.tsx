@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Cpu, Database, Download, KeyRound, Receipt, RefreshCw, Trash2 } from 'lucide-react';
+import { Activity, ChevronDown, Cpu, Database, Download, KeyRound, Receipt, RefreshCw, Trash2 } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import type { TraceRecord } from '../runtime/orchestrator';
 import { OTARI_PRESET_URLS, type OtariPreset, type OtariPublicConfig } from '../runtime/otari';
@@ -98,7 +98,7 @@ export function OtariObservabilityPanel({
 
   return (
     <section aria-label="Mozilla Otari LLM control plane and execution traces" className="space-y-6">
-      <div className="rounded-xl border border-line bg-surface p-5">
+      <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-ink">Otari Control Plane & Traces</h1>
@@ -123,7 +123,7 @@ export function OtariObservabilityPanel({
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-surface p-5 lg:grid-cols-2">
+      <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs lg:grid-cols-2">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-base font-semibold text-ink">
             <KeyRound className="h-4 w-4 text-brand" aria-hidden="true" />
@@ -132,17 +132,23 @@ export function OtariObservabilityPanel({
 
           <label className="block space-y-1 text-sm">
             <span className="font-medium text-ink">Routing Mode</span>
-            <select
-              value={preset}
-              onChange={(e) => handlePresetChange(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas px-3 text-sm text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              <option value="local_deterministic">Local Deterministic Fast-Path (0 LLM calls)</option>
-              <option value="otari_us">Mozilla Otari Cloud (US)</option>
-              <option value="otari_eu">Mozilla Otari Cloud (EU)</option>
-              <option value="otari_self_hosted">Otari Self-Hosted (localhost:8000)</option>
-              <option value="custom_openai">Custom OpenAI-Compatible Endpoint</option>
-            </select>
+            <div className="relative">
+              <select
+                value={preset}
+                onChange={(e) => handlePresetChange(e.target.value)}
+                className="min-h-[44px] w-full appearance-none truncate rounded-lg border border-control-border bg-canvas pr-9 pl-3 text-sm text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <option value="local_deterministic">Local Deterministic (0 LLM calls)</option>
+                <option value="otari_us">Mozilla Otari Cloud (US)</option>
+                <option value="otari_eu">Mozilla Otari Cloud (EU)</option>
+                <option value="otari_self_hosted">Otari Self-Hosted (localhost:8000)</option>
+                <option value="custom_openai">Custom OpenAI-Compatible Endpoint</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+                aria-hidden="true"
+              />
+            </div>
           </label>
 
           <label className="block space-y-1 text-sm">
@@ -248,7 +254,7 @@ export function OtariObservabilityPanel({
       </form>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
+        <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Activity className="h-5 w-5 text-brand" aria-hidden="true" />
@@ -348,7 +354,7 @@ export function OtariObservabilityPanel({
           )}
         </div>
 
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
+        <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Receipt className="h-5 w-5 text-brand" aria-hidden="true" />

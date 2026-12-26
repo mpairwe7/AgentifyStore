@@ -118,7 +118,7 @@ export function StoreGeneratorPanel() {
 
   return (
     <section aria-label="Agentify Any Store generator" className="space-y-6">
-      <div className="rounded-xl border border-line bg-surface p-5">
+      <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Agentify Any Store Generator</h1>
         <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
           Turn any e-commerce catalog into a signed Open Agentic Web (OAW 0.3), A2A v1.0, UCP 2026-08-25, and Neuro SAN starter kit entirely in your browser. Zero private keys leave this device.
@@ -126,7 +126,7 @@ export function StoreGeneratorPanel() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
-        <form onSubmit={(e) => void handleGenerate(e)} className="space-y-4 rounded-xl border border-line bg-surface p-5">
+        <form onSubmit={(e) => void handleGenerate(e)} className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="space-y-3">
             <label className="block space-y-1 text-sm">
               <span className="font-semibold text-ink">Store Name</span>
@@ -155,12 +155,12 @@ export function StoreGeneratorPanel() {
             <label className="block space-y-1 text-sm">
               <span className="font-semibold text-ink">Store Description</span>
               <textarea
-                rows={2}
+                rows={3}
                 value={description}
                 maxLength={400}
                 onChange={(e) => setDescription(e.target.value)}
                 required
-                className="w-full rounded-lg border border-control-border bg-canvas px-3 py-2 text-sm text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="w-full rounded-lg border border-control-border bg-canvas px-3 py-2 text-sm leading-relaxed text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               />
             </label>
 
@@ -285,7 +285,7 @@ export function StoreGeneratorPanel() {
           </button>
         </form>
 
-        <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
           {!kit ? (
             <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
               <Wand2 className="h-8 w-8 text-ink-subtle" aria-hidden="true" />

@@ -73,7 +73,7 @@ export function AgentConciergePanel({
     <aside
       id="concierge-pane"
       aria-label="Neuro SAN Agent Concierge"
-      className="flex h-full min-h-[540px] scroll-mt-20 flex-col rounded-xl border border-line bg-surface"
+      className="flex h-full min-h-[540px] scroll-mt-20 flex-col rounded-xl border border-line bg-surface shadow-xs"
     >
       <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
         <div className="flex items-center gap-2.5">
