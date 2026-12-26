@@ -1,4 +1,4 @@
-import rawCatalog from '../../shared/catalog.json';
+import rawCatalog from '../../shared/catalog.json' with { type: 'json' };
 import {
   isProductId,
   isSku,
@@ -6,7 +6,7 @@ import {
   type Product,
   type ProductCategory,
   type PublicProduct,
-} from './types';
+} from './types.js';
 
 const VALID_CATEGORIES = new Set<ProductCategory>([
   'compute',

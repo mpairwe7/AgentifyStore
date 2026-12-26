@@ -19,6 +19,12 @@
       ]
     },
     {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
@@ -80,7 +86,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!\\.well-known/|networks/|peers/|assets/|agent-manifest\\.json|links\\.json|runtime\\.js|site\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
+      "source": "/((?!api(?:/|$)|\\.well-known/|networks/|peers/|assets/|agent-manifest\\.json|links\\.json|runtime\\.js|site\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

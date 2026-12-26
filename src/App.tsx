@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Bot,
@@ -98,6 +98,12 @@ export function App() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [inspectedProduct, setInspectedProduct] = useState<PublicProduct | null>(null);
   const [showWalkthrough, setShowWalkthrough] = useState(true);
+  const { refreshNeonLedger } = store;
+  useEffect(() => {
+    if (view === 'otari') {
+      void refreshNeonLedger();
+    }
+  }, [view, refreshNeonLedger]);
   const [toast, setToast] = useState<ToastItem | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -357,6 +363,11 @@ export function App() {
                   otariStats={store.otariStats}
                   traces={store.traces}
                   orders={store.orders}
+                  neonStatus={store.neonStatus}
+                  neonSyncedIds={store.neonSyncedIds}
+                  neonSyncing={store.neonSyncing}
+                  neonNotice={store.neonNotice}
+                  onRefreshNeon={() => void store.refreshNeonLedger()}
                   testStatus={store.otariTestStatus}
                   testing={store.testingOtari}
                   onSaveOtari={store.saveOtariConfig}
