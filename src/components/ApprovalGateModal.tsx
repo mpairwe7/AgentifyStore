@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, CheckCircle2, Copy, Download, Lock, ShieldCheck, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, Copy, Download, Lock, ShieldCheck, X } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import { useClipboardCopy } from '../hooks/useClipboardCopy';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -17,9 +17,9 @@ interface ApprovalGateModalProps {
 }
 
 const PAYMENT_RAILS = [
-  'Demo Card · Visa ending 4242 (no real charge)',
+  'Demo Card · Visa 4242 (sandbox)',
   'Demo Bank · ACH Instant Sandbox',
-  'VaultSig Hardware Token Simulation',
+  'VaultSig Hardware Token (sim)',
 ] as const;
 
 export function ApprovalGateModal({
@@ -33,7 +33,6 @@ export function ApprovalGateModal({
 }: ApprovalGateModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_RAILS[0]);
   const { copied: hashCopied, copyError, copy: copyHash } = useClipboardCopy();
-  const primaryButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const descId = useId();
   const receiptDescId = useId();
@@ -48,12 +47,13 @@ export function ApprovalGateModal({
       if (completedReceipt) onCloseReceipt();
       else onDecline();
     },
-    { initialFocusRef: primaryButtonRef, closeDisabled: signing },
+    { initialFocusRef: dialogRef, closeDisabled: signing },
   );
 
   useEffect(() => {
-    if (isOpen) {
-      primaryButtonRef.current?.focus();
+    if (isOpen && dialogRef.current) {
+      dialogRef.current.scrollTop = 0;
+      dialogRef.current.focus({ preventScroll: true });
     }
   }, [isOpen, phase]);
 
@@ -75,7 +75,6 @@ export function ApprovalGateModal({
             {error}
           </p>
           <button
-            ref={primaryButtonRef}
             type="button"
             onClick={onDecline}
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
@@ -130,16 +129,16 @@ export function ApprovalGateModal({
 
           <dl className="divide-y divide-line text-sm">
             {completedReceipt.lines.map((line) => (
-              <div key={line.productId} className="flex justify-between py-2">
-                <dt className="text-ink">
+              <div key={line.productId} className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="min-w-0 text-ink">
                   {line.name} <span className="tabular-nums text-ink-subtle">×{line.quantity}</span>
                 </dt>
-                <dd className="tabular-nums font-medium">{formatUsd(line.lineSubtotalCents)}</dd>
+                <dd className="tabular-nums shrink-0 font-medium">{formatUsd(line.lineSubtotalCents)}</dd>
               </div>
             ))}
-            <div className="flex justify-between py-2.5 text-base font-bold">
+            <div className="flex items-baseline justify-between gap-3 py-2.5 text-base font-bold">
               <dt>Total Authorized</dt>
-              <dd className="tabular-nums">{formatUsd(completedReceipt.totalCents)}</dd>
+              <dd className="tabular-nums shrink-0">{formatUsd(completedReceipt.totalCents)}</dd>
             </div>
           </dl>
 
@@ -181,7 +180,6 @@ export function ApprovalGateModal({
               Download Verified Receipt JSON
             </button>
             <button
-              ref={primaryButtonRef}
               type="button"
               onClick={onCloseReceipt}
               className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
@@ -258,30 +256,30 @@ export function ApprovalGateModal({
 
         <dl className="divide-y divide-line rounded-lg border border-line bg-canvas px-4 text-sm">
           {quote.lines.map((line) => (
-            <div key={line.productId} className="flex justify-between py-2.5">
-              <dt className="text-ink">
+            <div key={line.productId} className="flex items-baseline justify-between gap-3 py-2.5">
+              <dt className="min-w-0 text-ink">
                 {line.name} <span className="tabular-nums text-ink-subtle">×{line.quantity}</span>
               </dt>
-              <dd className="tabular-nums font-medium">{formatUsd(line.lineSubtotalCents)}</dd>
+              <dd className="tabular-nums shrink-0 font-medium">{formatUsd(line.lineSubtotalCents)}</dd>
             </div>
           ))}
           {savingsCents > 0 && (
-            <div className="flex justify-between py-2 text-brand-ink">
+            <div className="flex items-baseline justify-between gap-3 py-2 text-brand-ink">
               <dt>Bundle & Negotiated Savings</dt>
-              <dd className="tabular-nums font-semibold">-{formatUsd(savingsCents)}</dd>
+              <dd className="tabular-nums shrink-0 font-semibold">-{formatUsd(savingsCents)}</dd>
             </div>
           )}
-          <div className="flex justify-between py-2 text-ink-muted">
-            <dt>{quote.shippingLabel}</dt>
-            <dd className="tabular-nums">{formatUsd(quote.shippingCents)}</dd>
+          <div className="flex items-baseline justify-between gap-3 py-2 text-ink-muted">
+            <dt className="min-w-0">{quote.shippingLabel}</dt>
+            <dd className="tabular-nums shrink-0">{formatUsd(quote.shippingCents)}</dd>
           </div>
-          <div className="flex justify-between py-2 text-ink-muted">
+          <div className="flex items-baseline justify-between gap-3 py-2 text-ink-muted">
             <dt>Tax (8.25%)</dt>
-            <dd className="tabular-nums">{formatUsd(quote.taxCents)}</dd>
+            <dd className="tabular-nums shrink-0">{formatUsd(quote.taxCents)}</dd>
           </div>
-          <div className="flex justify-between py-3 text-base font-bold text-ink">
+          <div className="flex items-baseline justify-between gap-3 py-3 text-base font-bold text-ink">
             <dt>Exact Authorized Total</dt>
-            <dd className="tabular-nums">{formatUsd(quote.totalCents)}</dd>
+            <dd className="tabular-nums shrink-0">{formatUsd(quote.totalCents)}</dd>
           </div>
         </dl>
 
@@ -320,17 +318,23 @@ export function ApprovalGateModal({
 
         <label className="block space-y-1.5 text-sm">
           <span className="font-semibold text-ink">Demo Payment Rail</span>
-          <select
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-            className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas px-3 text-sm text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            {PAYMENT_RAILS.map((rail) => (
-              <option key={rail} value={rail}>
-                {rail}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className="min-h-[44px] w-full appearance-none truncate rounded-lg border border-control-border bg-canvas pr-9 pl-3 text-sm text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              {PAYMENT_RAILS.map((rail) => (
+                <option key={rail} value={rail}>
+                  {rail}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+              aria-hidden="true"
+            />
+          </div>
         </label>
 
         {error && (
@@ -344,18 +348,17 @@ export function ApprovalGateModal({
             type="button"
             disabled={signing}
             onClick={onDecline}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-control-border bg-canvas px-5 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-control-border bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
           >
             Decline
           </button>
           <button
-            ref={primaryButtonRef}
             type="button"
             disabled={signing}
             onClick={() => onApproveAndSign(paymentMethod)}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-negotiate px-5 text-sm font-semibold text-negotiate-on transition-colors hover:bg-negotiate-hover disabled:opacity-60"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-negotiate px-3.5 text-sm font-semibold text-negotiate-on transition-colors hover:bg-negotiate-hover disabled:opacity-60"
           >
-            <Lock className="h-4 w-4" aria-hidden="true" />
+            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
             {signing ? 'Signing ECDSA P-256 Mandates…' : 'Sign AP2 Mandate & Complete Order'}
           </button>
         </div>

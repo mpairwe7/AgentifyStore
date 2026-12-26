@@ -21,8 +21,6 @@ const INITIAL_MESSAGE: ConciergeMessage = {
   role: 'assistant',
   text: 'Welcome to AgentifyStore. Routine catalog, cart, and negotiation tasks run locally with zero LLM tokens. Checkout always pauses for your ECDSA P-256 AP2 signature.',
   agentHops: ['store_concierge'],
-  tokens: 0,
-  latencyMs: 0,
 };
 
 export function useAgentifyStore() {

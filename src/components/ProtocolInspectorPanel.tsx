@@ -151,7 +151,7 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
 
   return (
     <section aria-label="Protocols and cryptographic trust inspector" className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs lg:flex-row lg:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Protocols & Cryptographic Trust</h1>
           <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
@@ -195,7 +195,7 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
         </div>
       )}
 
-      <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
+      <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div className="flex items-center gap-2.5">
             <ClipboardCheck className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
@@ -283,7 +283,7 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
         <div
           className="flex flex-nowrap gap-1 overflow-x-auto border-b border-line bg-canvas p-2"
           role="tablist"
@@ -359,7 +359,7 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+      <div className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-ink">W3C WebMCP Registration (document.modelContext)</h2>

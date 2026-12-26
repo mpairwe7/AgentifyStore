@@ -41,7 +41,7 @@ export function PeerFederationPanel({
 
   return (
     <section aria-label="Peer Agent Networks" className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs lg:flex-row lg:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Peer Agent Networks</h1>
           <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">
@@ -86,7 +86,7 @@ export function PeerFederationPanel({
           const busy = busyPeerId === peer.id;
 
           return (
-            <article key={peer.id} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+            <article key={peer.id} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink">
@@ -172,7 +172,7 @@ export function PeerFederationPanel({
         })}
       </div>
 
-      <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+      <div className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
         <h2 className="text-lg font-semibold text-ink">sly_data Privacy Firewall Audit</h2>
         <p className="max-w-[68ch] text-sm text-ink-muted">
           Before every peer call, AgentifyStore strips private keys, Otari virtual keys, payment tokens, shipping addresses, and customer emails.

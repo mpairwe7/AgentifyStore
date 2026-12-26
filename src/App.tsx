@@ -179,7 +179,8 @@ export function App() {
               {store.manifestVerified === 'verified' && (
                 <span className="hidden shrink-0 items-center gap-1 rounded-md border border-brand-border bg-brand-soft px-2 py-1 text-xs font-semibold text-brand-ink xl:inline-flex">
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Ed25519 Verified
+                  <span aria-hidden="true" className="2xl:hidden">Verified</span>
+                  <span className="sr-only 2xl:not-sr-only">Ed25519 Verified</span>
                 </span>
               )}
               {store.manifestVerified === 'failed' && (
@@ -205,17 +206,17 @@ export function App() {
                     onPointerEnter={() => void item.prefetch?.().catch(() => {})}
                     onFocus={() => void item.prefetch?.().catch(() => {})}
                     aria-current={active ? 'page' : undefined}
-                    className={`inline-flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold transition-colors duration-[var(--duration-fast)] lg:min-h-[44px] lg:shrink-0 lg:flex-row lg:gap-1.5 lg:px-3 lg:text-sm ${
+                    className={`inline-flex min-h-[48px] flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition-colors duration-[var(--duration-fast)] lg:min-h-[44px] lg:shrink-0 lg:flex-row lg:gap-1.5 lg:px-3 lg:text-sm ${
                       active
                         ? 'bg-brand-soft text-brand-ink'
                         : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span aria-hidden="true" className="text-[11px] leading-tight lg:text-xs 2xl:hidden">
+                    <span aria-hidden="true" className="text-[11px] leading-tight lg:text-xs">
                       {item.shortLabel}
                     </span>
-                    <span className="sr-only 2xl:not-sr-only 2xl:text-sm">{item.label}</span>
+                    <span className="sr-only">{item.label}</span>
                   </button>
                 );
               })}
