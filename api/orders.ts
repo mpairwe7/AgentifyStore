@@ -1,4 +1,4 @@
-import { isNeonConfigured, listVerifiedOrders, verifyAndRecordAp2Order } from '../lib/neon-orders';
+import { isNeonConfigured, listVerifiedOrders, verifyAndRecordAp2Order } from '../lib/neon-orders.js';
 
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',

@@ -1,6 +1,6 @@
-import { canonicalizeJson } from './jcs';
-import { base64UrlDecode, base64UrlEncode, bytesToHex, sha256Hex, toUtf8Bytes } from './jws';
-import { computeCartTotals, DEFAULT_SHIPPING_OPTION } from '../domain/cart';
+import { canonicalizeJson } from './jcs.js';
+import { base64UrlDecode, base64UrlEncode, bytesToHex, sha256Hex, toUtf8Bytes } from './jws.js';
+import { computeCartTotals, DEFAULT_SHIPPING_OPTION } from '../domain/cart.js';
 import {
   toMandateId,
   toQuoteHash,
@@ -11,7 +11,7 @@ import {
   type MandateVerificationResult,
   type PublicEcP256Jwk,
   type ShippingQuote,
-} from '../domain/types';
+} from '../domain/types.js';
 
 const decoder = new TextDecoder();
 const QUOTE_TTL_MS = 10 * 60 * 1000;

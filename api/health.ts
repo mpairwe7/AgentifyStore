@@ -1,4 +1,4 @@
-import { checkNeonHealth, isNeonConfigured } from '../lib/neon-orders';
+import { checkNeonHealth, isNeonConfigured } from '../lib/neon-orders.js';
 
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',

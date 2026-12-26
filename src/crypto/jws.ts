@@ -1,4 +1,4 @@
-import { canonicalizeJson } from './jcs';
+import { canonicalizeJson } from './jcs.js';
 
 export interface JwsSignatureEntry {
   readonly protected: string;

@@ -1,9 +1,9 @@
 import { neon } from '@neondatabase/serverless';
-import swiftshipTariffs from '../public/peers/swiftship-logistics/data.json';
-import { verifyApprovalMandates } from '../src/crypto/ap2';
-import { base64UrlDecode, containsPrivateKeyScalar } from '../src/crypto/jws';
-import { computeCartTotals, DEFAULT_SHIPPING_OPTION } from '../src/domain/cart';
-import { getProductById } from '../src/domain/catalog';
+import swiftshipTariffs from '../public/peers/swiftship-logistics/data.json' with { type: 'json' };
+import { verifyApprovalMandates } from '../src/crypto/ap2.js';
+import { base64UrlDecode, containsPrivateKeyScalar } from '../src/crypto/jws.js';
+import { computeCartTotals, DEFAULT_SHIPPING_OPTION } from '../src/domain/cart.js';
+import { getProductById } from '../src/domain/catalog.js';
 import {
   toMandateId,
   toOrderId,
@@ -15,8 +15,8 @@ import {
   type CheckoutQuoteLine,
   type OrderReceipt,
   type ShippingQuote,
-} from '../src/domain/types';
-import { SlyDataVault } from '../src/runtime/sly-data';
+} from '../src/domain/types.js';
+import { SlyDataVault } from '../src/runtime/sly-data.js';
 
 export type SqlRunner = (
   strings: TemplateStringsArray,

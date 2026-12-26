@@ -1,5 +1,5 @@
-import { getProductById, toPublicProduct } from './catalog';
-import type { CartItem, CartLineSummary, CartTotals, ProductId, ShippingQuote } from './types';
+import { getProductById, toPublicProduct } from './catalog.js';
+import type { CartItem, CartLineSummary, CartTotals, ProductId, ShippingQuote } from './types.js';
 
 export const TAX_RATE_BPS = 825;
 export const BUNDLE_DISCOUNT_BPS = 500;
