@@ -10,5 +10,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .vercel/
+.neon/
 .impeccable/
 scripts/demo-*.jwk.json

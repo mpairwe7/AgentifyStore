@@ -193,6 +193,8 @@ function resolveDistFile(pathname) {
 
   const baseName = posix.basename(cleanPath);
   const isReserved =
+    cleanPath === '/api' ||
+    cleanPath.startsWith('/api/') ||
     cleanPath.startsWith('/.well-known/') ||
     cleanPath.startsWith('/networks/') ||
     cleanPath.startsWith('/peers/') ||

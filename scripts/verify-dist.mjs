@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadEnvLocal } from './env-local.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DIST_DIR = resolve(ROOT, 'dist');
@@ -64,6 +65,8 @@ function walkFiles(dir) {
   return out;
 }
 
+const PRIVATE_JWK_FIELDS = new Set(['d', 'p', 'q', 'dp', 'dq', 'qi', 'k']);
+
 function assertNoPrivateKeyScalar(node, sourceLabel) {
   if (Array.isArray(node)) {
     for (const item of node) assertNoPrivateKeyScalar(item, sourceLabel);
@@ -71,8 +74,11 @@ function assertNoPrivateKeyScalar(node, sourceLabel) {
   }
   if (typeof node === 'object' && node !== null) {
     for (const [k, v] of Object.entries(node)) {
-      if (k === 'd' && typeof v === 'string' && v.length >= 32) {
-        throw new Error(`SECURITY FAILURE: private JWK scalar 'd' leaked in ${sourceLabel}`);
+      if (PRIVATE_JWK_FIELDS.has(k) && typeof v === 'string' && v.length >= 24) {
+        throw new Error(`SECURITY FAILURE: private JWK scalar '${k}' leaked in ${sourceLabel}`);
+      }
+      if (typeof v === 'string' && v.includes('PRIVATE KEY-----')) {
+        throw new Error(`SECURITY FAILURE: PEM private key marker leaked in ${sourceLabel}`);
       }
       assertNoPrivateKeyScalar(v, sourceLabel);
     }
@@ -93,23 +99,21 @@ function loadKnownPrivateScalars() {
       hasActiveStoreKey = true;
     }
   } else {
-    try {
-      const store = JSON.parse(readFileSync(resolve(ROOT, 'scripts/demo-signing-key.jwk.json'), 'utf-8'));
+    const storeKeyPath = resolve(ROOT, 'scripts/demo-signing-key.jwk.json');
+    if (existsSync(storeKeyPath)) {
+      const store = JSON.parse(readFileSync(storeKeyPath, 'utf-8'));
       if (typeof store?.jwk?.d === 'string' && store.jwk.d.length >= 32) {
         scalars.push(store.jwk.d);
         hasActiveStoreKey = true;
       }
-    } catch {
-      // Handled explicitly below.
     }
   }
-  try {
-    const peers = JSON.parse(readFileSync(resolve(ROOT, 'scripts/demo-peer-keys.jwk.json'), 'utf-8'));
+  const peerKeyPath = resolve(ROOT, 'scripts/demo-peer-keys.jwk.json');
+  if (existsSync(peerKeyPath)) {
+    const peers = JSON.parse(readFileSync(peerKeyPath, 'utf-8'));
     for (const key of ['swiftship_logistics', 'veritrust_reviews']) {
       if (typeof peers?.[key]?.d === 'string' && peers[key].d.length >= 32) scalars.push(peers[key].d);
     }
-  } catch {
-    // Peer demo file may be absent in custom key environments.
   }
   if (!hasActiveStoreKey) {
     throw new Error('VERIFY FAILED: active store signing key scalar unavailable for leak scan (set AGENTIFY_SIGNING_JWK or run npm run build:artifacts)');
@@ -117,26 +121,24 @@ function loadKnownPrivateScalars() {
   return scalars;
 }
 
-function loadEnvLocal() {
-  const envPath = resolve(ROOT, '.env.local');
-  if (!existsSync(envPath)) return;
-  const lines = readFileSync(envPath, 'utf-8').split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq <= 0) continue;
-    const key = trimmed.slice(0, eq).trim();
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || process.env[key] !== undefined) continue;
-    let value = trimmed.slice(eq + 1).trim();
-    if (
-      value.length >= 2 &&
-      ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))
-    ) {
-      value = value.slice(1, -1);
+function loadDatabaseSecrets() {
+  const secrets = [];
+  for (const key of ['DATABASE_URL', 'DATABASE_URL_UNPOOLED']) {
+    const raw = process.env[key];
+    if (!raw) continue;
+    let parsed;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      throw new Error(`VERIFY FAILED: ${key} is not a valid URL`);
     }
-    process.env[key] = value;
+    if (parsed.password && parsed.password.length >= 8) {
+      secrets.push(parsed.password);
+      const decoded = decodeURIComponent(parsed.password);
+      if (decoded !== parsed.password && decoded.length >= 8) secrets.push(decoded);
+    }
   }
+  return secrets;
 }
 
 async function main() {
@@ -147,9 +149,18 @@ async function main() {
   assert(!/\bimport\s*\(/.test(runtimeSource), 'dist/runtime.js must have zero dynamic imports');
   assert(runtimeSource.length < 120 * 1024, `dist/runtime.js exceeds 120 kB raw (${runtimeSource.length} bytes)`);
 
-  loadEnvLocal();
+  loadEnvLocal(ROOT);
   const knownPrivateScalars = loadKnownPrivateScalars();
+  const dbSecrets = loadDatabaseSecrets();
   const forbiddenMarkers = ['DEMO ONLY — non-production'];
+  const dbUrlCredPattern = /postgres(?:ql)?:\/\/[^/\s:@]+:[^/\s@]+@[^/\s]+/i;
+  const serverBundleMarkers = [
+    '@neondatabase/serverless',
+    'neondatabase/serverless',
+    'neon.tech',
+    'NeonDbError',
+    'DATABASE_URL_UNPOOLED',
+  ];
 
   for (const dir of [PUBLIC_DIR, DIST_DIR]) {
     for (const file of walkFiles(dir)) {
@@ -160,9 +171,27 @@ async function main() {
       for (const scalar of knownPrivateScalars) {
         assert(!text.includes(scalar), `Private key scalar leaked in ${file}`);
       }
+      for (const secret of dbSecrets) {
+        assert(!text.includes(secret), `Database password leaked in ${file}`);
+      }
+      assert(!dbUrlCredPattern.test(text), `Database connection string with credentials leaked in ${file}`);
       if (file.endsWith('.json') || file.endsWith(`${sep}.well-known${sep}ucp`)) {
         assertNoPrivateKeyScalar(JSON.parse(text), file);
       }
+    }
+  }
+
+  const assetsDir = resolve(DIST_DIR, 'assets');
+  const bundleFiles = [
+    runtimePath,
+    ...readdirSync(assetsDir)
+      .filter((name) => name.endsWith('.js') || name.endsWith('.js.map'))
+      .map((name) => join(assetsDir, name)),
+  ];
+  for (const file of bundleFiles) {
+    const bundleText = readFileSync(file, 'utf-8');
+    for (const marker of serverBundleMarkers) {
+      assert(!bundleText.includes(marker), `Server DB marker '${marker}' leaked into bundle ${file}`);
     }
   }
 

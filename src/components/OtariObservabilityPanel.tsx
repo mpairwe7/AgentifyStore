@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Activity, Cpu, Download, KeyRound, Receipt, Trash2 } from 'lucide-react';
+import { Activity, Cpu, Database, Download, KeyRound, Receipt, RefreshCw, Trash2 } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import type { TraceRecord } from '../runtime/orchestrator';
 import { OTARI_PRESET_URLS, type OtariPreset, type OtariPublicConfig } from '../runtime/otari';
+import type { NeonLedgerStatus } from '../storage/neonClient';
 import { downloadJsonFile } from '../utils/download';
 
 interface OtariObservabilityPanelProps {
@@ -18,6 +19,11 @@ interface OtariObservabilityPanelProps {
   };
   readonly traces: readonly TraceRecord[];
   readonly orders: readonly OrderReceipt[];
+  readonly neonStatus: NeonLedgerStatus;
+  readonly neonSyncedIds: ReadonlySet<string>;
+  readonly neonSyncing: boolean;
+  readonly neonNotice: string | null;
+  readonly onRefreshNeon: () => void;
   readonly testStatus: string | null;
   readonly testing: boolean;
   readonly onSaveOtari: (config: OtariPublicConfig, virtualKey?: string) => void;
@@ -32,6 +38,11 @@ export function OtariObservabilityPanel({
   otariStats,
   traces,
   orders,
+  neonStatus,
+  neonSyncedIds,
+  neonSyncing,
+  neonNotice,
+  onRefreshNeon,
   testStatus,
   testing,
   onSaveOtari,
@@ -338,10 +349,53 @@ export function OtariObservabilityPanel({
         </div>
 
         <div className="space-y-4 rounded-xl border border-line bg-surface p-5">
-          <div className="flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-brand" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-ink">Order & Mandate Audit Log</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Receipt className="h-5 w-5 text-brand" aria-hidden="true" />
+              <h2 className="text-lg font-semibold text-ink">Order & Mandate Audit Log</h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                role="status"
+                aria-live="polite"
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                  neonStatus.state === 'connected'
+                    ? 'border-brand-border bg-brand-soft text-brand-ink'
+                    : neonStatus.state === 'error'
+                      ? 'border-danger-border bg-danger-soft text-danger-ink'
+                      : 'border-line bg-canvas text-ink-muted'
+                }`}
+              >
+                <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {neonStatus.state === 'connected'
+                  ? `Neon Postgres · ${neonStatus.orderCount ?? 0} synced${neonStatus.latencyMs !== undefined ? ` (${neonStatus.latencyMs} ms)` : ''}`
+                  : neonStatus.state === 'loading'
+                    ? 'Checking Neon…'
+                    : neonStatus.state === 'error'
+                      ? 'Neon Error · Local Fallback'
+                      : 'Local IndexedDB Ledger'}
+              </span>
+              <button
+                type="button"
+                onClick={onRefreshNeon}
+                disabled={neonSyncing}
+                aria-label="Refresh Neon order ledger"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-control-border bg-canvas px-3 text-xs font-semibold text-ink hover:border-brand hover:text-brand-ink disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${neonSyncing ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
+                Refresh
+              </button>
+            </div>
           </div>
+
+          {neonNotice && (
+            <p
+              role="status"
+              className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-ink-muted"
+            >
+              {neonNotice}
+            </p>
+          )}
 
           {orders.length === 0 ? (
             <p className="rounded-lg bg-canvas px-4 py-6 text-center text-sm text-ink-subtle">
@@ -352,7 +406,14 @@ export function OtariObservabilityPanel({
               {orders.map((order) => (
                 <li key={order.orderId} className="space-y-1 py-3.5 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-ink">{order.orderId}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-ink">{order.orderId}</span>
+                      {neonSyncedIds.has(order.orderId) && (
+                        <span className="rounded border border-brand-border bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand-ink">
+                          Neon
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className="tabular-nums font-bold text-ink">{formatUsd(order.totalCents)}</span>
                       <button

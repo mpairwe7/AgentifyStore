@@ -331,6 +331,7 @@ export async function verifyApprovalMandates(
 
   const iatMs = typeof cp['iat'] === 'string' ? Date.parse(cp['iat']) : Number.NaN;
   const payIatMs = typeof pp['iat'] === 'string' ? Date.parse(pp['iat']) : Number.NaN;
+  const quoteIatMs = typeof quote.issuedAt === 'string' ? Date.parse(quote.issuedAt) : Number.NaN;
   const expMs = typeof cp['exp'] === 'string' ? Date.parse(cp['exp']) : Number.NaN;
   const payExpMs = typeof pp['exp'] === 'string' ? Date.parse(pp['exp']) : Number.NaN;
   const quoteExpMs = typeof quote.expiresAt === 'string' ? Date.parse(quote.expiresAt) : Number.NaN;
@@ -338,6 +339,7 @@ export async function verifyApprovalMandates(
   if (
     !Number.isFinite(iatMs) ||
     !Number.isFinite(payIatMs) ||
+    !Number.isFinite(quoteIatMs) ||
     !Number.isFinite(expMs) ||
     !Number.isFinite(payExpMs) ||
     !Number.isFinite(quoteExpMs)
@@ -345,8 +347,27 @@ export async function verifyApprovalMandates(
     return { ok: false, code: 'INVALID_FORMAT', message: 'AP2 mandate or quote contains an invalid timestamp' };
   }
 
-  if (iatMs > nowMs + MAX_CLOCK_SKEW_MS || payIatMs > nowMs + MAX_CLOCK_SKEW_MS || iatMs > expMs || payIatMs > payExpMs) {
+  if (
+    iatMs > nowMs + MAX_CLOCK_SKEW_MS ||
+    payIatMs > nowMs + MAX_CLOCK_SKEW_MS ||
+    quoteIatMs > nowMs + MAX_CLOCK_SKEW_MS ||
+    iatMs > expMs ||
+    payIatMs > payExpMs ||
+    quoteIatMs > quoteExpMs
+  ) {
     return { ok: false, code: 'INVALID_FORMAT', message: 'AP2 mandate issuedAt timestamp is invalid' };
+  }
+
+  if (
+    expMs - iatMs > QUOTE_TTL_MS ||
+    payExpMs - payIatMs > QUOTE_TTL_MS ||
+    quoteExpMs - quoteIatMs > QUOTE_TTL_MS
+  ) {
+    return { ok: false, code: 'INVALID_FORMAT', message: 'AP2 mandate or quote TTL exceeds maximum allowed window' };
+  }
+
+  if (bundle.issuedAt !== cp['iat'] || bundle.expiresAt !== cp['exp']) {
+    return { ok: false, code: 'INVALID_FORMAT', message: 'AP2 mandate bundle timestamps do not match signed claims' };
   }
 
   if (nowMs > expMs || nowMs > payExpMs || nowMs > quoteExpMs) {
@@ -358,6 +379,7 @@ export async function verifyApprovalMandates(
 
   if (
     liveQuoteHash !== quote.quoteHash ||
+    quote.lineItemsHash !== liveLinesHash ||
     cp['quoteHash'] !== liveQuoteHash ||
     pp['quoteHash'] !== liveQuoteHash ||
     cp['lineItemsHash'] !== liveLinesHash

@@ -7,6 +7,12 @@ import { AgentifyRuntime, type PendingApprovalRequest, type TraceRecord } from '
 import { DEFAULT_OTARI_CONFIG, type OtariPublicConfig } from '../runtime/otari';
 import type { PeerConsentGrant, PeerFirewallReport, PeerLinkDescriptor } from '../runtime/peers';
 import { registerWebMcpTools, type WebMcpRegistrationStatus } from '../runtime/webmcp';
+import {
+  fetchNeonHealth,
+  fetchNeonOrders,
+  syncOrderToNeon,
+  type NeonLedgerStatus,
+} from '../storage/neonClient';
 import { createPersistenceStore, PERSISTENCE_KEYS } from '../storage/persistence';
 import type { ConciergeMessage } from '../components/AgentConciergePanel';
 
@@ -48,6 +54,21 @@ export function useAgentifyStore() {
   const [hasVirtualKey, setHasVirtualKey] = useState(false);
   const [otariTestStatus, setOtariTestStatus] = useState<string | null>(null);
   const [testingOtari, setTestingOtari] = useState(false);
+
+  const [neonStatus, setNeonStatus] = useState<NeonLedgerStatus>({ state: 'idle' });
+  const [neonOrders, setNeonOrders] = useState<readonly OrderReceipt[]>([]);
+  const [neonSyncedIds, setNeonSyncedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [neonSyncing, setNeonSyncing] = useState(false);
+  const [neonNotice, setNeonNotice] = useState<string | null>(null);
+  const refreshSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [peerBusyId, setPeerBusyId] = useState<string | null>(null);
   const [peerStatusMessage, setPeerStatusMessage] = useState<string | null>(null);
@@ -179,8 +200,46 @@ export function useAgentifyStore() {
 
   const orders = useMemo(() => {
     void revision;
-    return runtime.getOrders();
-  }, [runtime, revision]);
+    const merged = new Map<string, OrderReceipt>();
+    for (const order of neonOrders) {
+      merged.set(order.orderId, order);
+    }
+    for (const order of runtime.getOrders()) {
+      merged.set(order.orderId, order);
+    }
+    return [...merged.values()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }, [runtime, revision, neonOrders]);
+
+  const refreshNeonLedger = useCallback(async () => {
+    refreshSeqRef.current += 1;
+    const seq = refreshSeqRef.current;
+    setNeonSyncing(true);
+    setNeonStatus((prev) => (prev.state === 'idle' ? { state: 'loading' } : prev));
+    try {
+      const [health, remote] = await Promise.all([fetchNeonHealth(), fetchNeonOrders(20)]);
+      if (!mountedRef.current || seq !== refreshSeqRef.current) return;
+      if (health.state === 'connected' && remote.state === 'connected') {
+        setNeonStatus(health);
+        setNeonOrders(remote.orders);
+        setNeonSyncedIds(new Set(remote.orders.map((order) => order.orderId)));
+        setNeonNotice(null);
+      } else if (health.state === 'connected' && remote.state === 'error') {
+        setNeonStatus({ state: 'error', message: remote.message ?? 'Failed to load Neon orders.' });
+        setNeonNotice(remote.message ?? 'Failed to load Neon orders.');
+      } else {
+        setNeonStatus(health);
+        if (remote.state === 'connected') {
+          setNeonOrders(remote.orders);
+          setNeonSyncedIds(new Set(remote.orders.map((order) => order.orderId)));
+        }
+        setNeonNotice(remote.message ?? health.message ?? null);
+      }
+    } finally {
+      if (mountedRef.current && seq === refreshSeqRef.current) {
+        setNeonSyncing(false);
+      }
+    }
+  }, []);
 
   const clearCompletedReceipt = useCallback(() => setCompletedReceipt(null), []);
 
@@ -358,13 +417,37 @@ export function useAgentifyStore() {
         void storeRef.current.set(PERSISTENCE_KEYS.usedNonces, runtime.getUsedNonces());
         void storeRef.current.set(PERSISTENCE_KEYS.cart, runtime.getCart());
         bump();
+
+        const quoteSnapshot = pendingApproval.quote;
+        const receiptSnapshot = result.receipt;
+        void syncOrderToNeon(quoteSnapshot, receiptSnapshot).then((sync) => {
+          if (!mountedRef.current) return;
+          if (sync.ok) {
+            const persisted = sync.receipt ?? receiptSnapshot;
+            setNeonSyncedIds((prev) => {
+              if (prev.has(persisted.orderId)) return prev;
+              const next = new Set(prev);
+              next.add(persisted.orderId);
+              return next;
+            });
+            setNeonOrders((prev) =>
+              prev.some((o) => o.orderId === persisted.orderId) ? prev : [persisted, ...prev],
+            );
+            setNeonNotice(`Order ${persisted.orderId} verified & persisted to Neon Postgres.`);
+            void refreshNeonLedger();
+          } else if (sync.state !== 'offline' && sync.state !== 'unconfigured') {
+            setNeonNotice(sync.message ?? 'Order saved locally; Neon sync failed.');
+          } else {
+            setNeonNotice(null);
+          }
+        });
       } catch (error) {
         setApprovalError(error instanceof Error ? error.message : 'Signing failed');
       } finally {
         setSigningApproval(false);
       }
     },
-    [pendingApproval, runtime, bump],
+    [pendingApproval, runtime, bump, refreshNeonLedger],
   );
 
   const declineApproval = useCallback(() => {
@@ -559,5 +642,10 @@ export function useAgentifyStore() {
     traces,
     orders,
     clearTraces,
+    neonStatus,
+    neonSyncedIds,
+    neonSyncing,
+    neonNotice,
+    refreshNeonLedger,
   };
 }

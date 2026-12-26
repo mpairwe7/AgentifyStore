@@ -21,12 +21,14 @@
     "verify:dist": "node scripts/verify-dist.mjs",
     "oaw:check": "node scripts/oaw-check.mjs",
     "benchmark": "node scripts/benchmark.mjs",
-    "lighthouse": "node scripts/lighthouse-audit.mjs"
+    "lighthouse": "node scripts/lighthouse-audit.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^6.0.0",
     "@fontsource-variable/nunito-sans": "^6.0.0",
     "@fontsource-variable/rubik": "^6.0.0",
+    "@neondatabase/serverless": "^1.2.2",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
