@@ -104,6 +104,16 @@ class ServerParityTests(unittest.TestCase):
             "BROWSER_CONSENT_GATE",
         )
 
+        dup_quote = quote_tool.invoke(
+            {
+                "cartItems": [
+                    {"productId": "prod_dock_tb5_c1", "quantity": 8},
+                    {"productId": "prod_dock_tb5_c1", "quantity": 8},
+                ]
+            }
+        )
+        self.assertEqual(dup_quote["quote"]["lines"][0]["quantity"], 11)
+
     def test_mcp_jsonrpc_lifecycle(self) -> None:
         init = handle_mcp_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
         self.assertEqual(init["result"]["serverInfo"]["name"], "agentifystore-mcp")

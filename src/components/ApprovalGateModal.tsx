@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, CheckCircle2, ChevronDown, Copy, Download, Lock, ShieldCheck, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, Copy, Database, Download, Lock, ShieldCheck, X } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import { useClipboardCopy } from '../hooks/useClipboardCopy';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -11,6 +11,13 @@ interface ApprovalGateModalProps {
   readonly completedReceipt: OrderReceipt | null;
   readonly signing: boolean;
   readonly error: string | null;
+  readonly receiptNeonSync?: {
+    readonly state: 'idle' | 'syncing' | 'synced' | 'local' | 'error';
+    readonly orderId?: string;
+    readonly message: string | null;
+  };
+  readonly onVerifyReplayGuard?: (receipt: OrderReceipt) => Promise<{ blocked: boolean; detail: string }>;
+  readonly onQuickAssemble?: () => void;
   readonly onApproveAndSign: (paymentMethodLabel: string) => void;
   readonly onDecline: () => void;
   readonly onCloseReceipt: () => void;
@@ -27,15 +34,25 @@ export function ApprovalGateModal({
   completedReceipt,
   signing,
   error,
+  receiptNeonSync,
+  onVerifyReplayGuard,
+  onQuickAssemble,
   onApproveAndSign,
   onDecline,
   onCloseReceipt,
 }: ApprovalGateModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_RAILS[0]);
+  const [replayProof, setReplayProof] = useState<{ checking: boolean; blocked?: boolean; detail?: string }>({ checking: false });
+  const activeOrderIdRef = useRef<string | undefined>(undefined);
+  activeOrderIdRef.current = completedReceipt?.orderId;
   const { copied: hashCopied, copyError, copy: copyHash } = useClipboardCopy();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const descId = useId();
   const receiptDescId = useId();
+
+  useEffect(() => {
+    setReplayProof({ checking: false });
+  }, [completedReceipt?.orderId]);
 
   const phase = completedReceipt ? 'receipt' : pending ? 'pending' : error ? 'error' : 'closed';
   const isOpen = phase !== 'closed';
@@ -74,13 +91,24 @@ export function ApprovalGateModal({
           <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-sm text-danger-ink">
             {error}
           </p>
-          <button
-            type="button"
-            onClick={onDecline}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
-          >
-            Dismiss
-          </button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onDecline}
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-control-border bg-canvas px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
+            >
+              Dismiss
+            </button>
+            {onQuickAssemble && /empty cart/i.test(error) && (
+              <button
+                type="button"
+                onClick={onQuickAssemble}
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-on transition-colors hover:bg-brand-hover"
+              >
+                Assemble Demo Kit
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -126,6 +154,64 @@ export function ApprovalGateModal({
             <p className="font-mono text-xs break-all">Mandate ID: {completedReceipt.mandateId}</p>
             <p className="font-mono text-xs break-all">Quote SHA-256: {completedReceipt.quoteHash}</p>
           </div>
+
+          {receiptNeonSync &&
+            receiptNeonSync.state !== 'idle' &&
+            (!receiptNeonSync.orderId || receiptNeonSync.orderId === completedReceipt.orderId) && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${
+                receiptNeonSync.state === 'synced'
+                  ? 'border-brand-border bg-brand-soft text-brand-ink'
+                  : receiptNeonSync.state === 'error'
+                    ? 'border-danger-border bg-danger-soft text-danger-ink'
+                    : 'border-line bg-canvas text-ink-muted'
+              }`}
+            >
+              <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5">
+                <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {receiptNeonSync.message}
+              </span>
+              {onVerifyReplayGuard && (
+                <button
+                  type="button"
+                  disabled={replayProof.checking || receiptNeonSync.state === 'syncing'}
+                  onClick={() => {
+                    const targetOrderId = completedReceipt.orderId;
+                    setReplayProof({ checking: true });
+                    void onVerifyReplayGuard(completedReceipt)
+                      .then((res) => {
+                        if (activeOrderIdRef.current !== targetOrderId) return;
+                        setReplayProof({ checking: false, blocked: res.blocked, detail: res.detail });
+                      })
+                      .catch((err) => {
+                        if (activeOrderIdRef.current !== targetOrderId) return;
+                        setReplayProof({
+                          checking: false,
+                          blocked: false,
+                          detail: err instanceof Error ? err.message : 'Replay verification failed.',
+                        });
+                      });
+                  }}
+                  className="inline-flex min-h-[44px] items-center rounded-md border border-control-border bg-surface px-3 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-60"
+                >
+                  {replayProof.checking ? 'Checking…' : 'Verify Replay Block'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {replayProof.detail && (
+            <p
+              role="status"
+              className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                replayProof.blocked
+                  ? 'border-brand-border bg-brand-soft text-brand-ink'
+                  : 'border-danger-border bg-danger-soft text-danger-ink'
+              }`}
+            >
+              {replayProof.detail}
+            </p>
+          )}
 
           <dl className="divide-y divide-line text-sm">
             {completedReceipt.lines.map((line) => (

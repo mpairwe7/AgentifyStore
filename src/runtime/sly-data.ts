@@ -42,6 +42,19 @@ export interface SanitizationResult<T> {
 
 const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+const SECRET_VALUE_REGEXES: readonly RegExp[] = [
+  /\botk_[A-Za-z0-9_-]{8,}/g,
+  /\botari-mk-[A-Za-z0-9_-]{6,}/g,
+  /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/g,
+  /\bsk-[A-Za-z0-9_-]{20,}/g,
+  /postgres(?:ql)?:\/\/[^/\s:@]+:[^/\s@]+@[^\s"'<>]+/gi,
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g,
+];
+
+export function containsSecretPattern(value: string): boolean {
+  return SECRET_VALUE_REGEXES.some((regex) => value.search(regex) !== -1);
+}
+
 function normalizeKey(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -155,6 +168,12 @@ export function sanitizeForExternalBoundary<T>(
         secretValueHits += 1;
         out = out.split(secret).join('[REDACTED_SLY_DATA]');
       }
+    }
+    for (const regex of SECRET_VALUE_REGEXES) {
+      out = out.replace(regex, () => {
+        secretValueHits += 1;
+        return '[REDACTED_SLY_DATA]';
+      });
     }
     return out;
   }

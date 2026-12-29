@@ -66,7 +66,7 @@
     "license": "MIT"
   },
   "verification": {
-    "issuer": "did:web:agentifystore.example",
+    "issuer": "did:web:agentifystore.vercel.app",
     "kid": "agentifystore-demo-2026-12",
     "valid_until": "2027-12-20T00:00:00Z",
     "algorithm": "EdDSA (Ed25519 + RFC 8785 JCS)"
@@ -74,7 +74,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "GrvL281_Ifg35bXba2fDTdkoW5ntdaSM75-fZhdUIGVMMj5dGFFI-q2B4s3XeFf99vUWc3WbTD-q6c_etUplDA"
+      "signature": "SLAeBlzF_j1oS-9vq4tJ1G_aLDowz8jRdp37_QtT984xyPHPzzUUyAUjflchZVEcnucGC83KQcVgkMQ7bmZDBw"
     }
   ]
 }

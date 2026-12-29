@@ -181,144 +181,167 @@ export async function generateAgenticStoreKit(input: StoreKitInput): Promise<Gen
   const compiled = compileNeuroSanNetwork(hoconSource);
   const jwks = { keys: [keyedPublicJwk] };
 
-  const oawManifest = await signManifestWithEntry(
-    {
-      schema_version: '0.3',
-      awp_version: '0.3',
-      name: compiled.displayName,
-      description: compiled.description,
-      version: compiled.version,
-      publisher: { name: storeName, origin, did: `did:web:${hostname}` },
-      front_agent: compiled.frontAgent,
-      network_definition: '/networks/agentify_store.network.json',
-      hocon_source: '/networks/agentify_store.hocon',
-      runtime_url: '/runtime.js',
-      links_url: '/links.json',
-      jwks_url: '/.well-known/jwks.json',
-      inference_policy: {
-        mode: 'hybrid_browser_native',
-        router: 'mozilla-otari',
-        default_base_url: compiled.llmConfig.baseUrl,
-        chat_completions_path: '/v1/chat/completions',
-        byok_allowed: true,
-        deterministic_fastpath: true,
-      },
-      guardrails: {
-        require_human_approval_for: compiled.guardrails.requireHumanApprovalFor,
-        sly_data_private_keys: compiled.guardrails.slyDataPrivateKeys,
-        deny_origins: compiled.guardrails.denyOrigins,
-        max_negotiation_rounds: compiled.guardrails.maxNegotiationRounds,
-        allow_below_floor_pricing: compiled.guardrails.allowBelowFloorPricing,
-        prompt_injection_defense: compiled.guardrails.promptInjectionDefense,
-      },
-      catalog_summary: {
-        currency: input.currency,
-        sku_count: input.products.length,
-        max_discount_pct: Math.round(input.maxDiscountPct),
-      },
-    },
-    keyedPrivateJwk,
-    issuedAt,
-  );
+  const sign = <T extends Record<string, unknown>>(doc: T) =>
+    signManifestWithEntry(doc, keyedPrivateJwk, issuedAt);
+  const protocols = ['oaw-0.3', 'a2a-1.0', 'ucp-2026-08-25'] as const;
+  const did = `did:web:${hostname}`;
+  const urn = `urn:nanda:${slug}:concierge`;
+  const ucpBase = 'https://ucp.dev';
+  const ucpVer = '2026-08-25';
 
-  const linksManifest = await signManifestWithEntry(
-    {
-      schema_version: '0.3',
-      updated_at: issuedAt,
-      default_consent_required: true,
-      sly_data_stripping: true,
-      peers: [],
+  const oawManifest = await sign({
+    schema_version: '0.3',
+    awp_version: '0.3',
+    name: compiled.displayName,
+    description: compiled.description,
+    version: compiled.version,
+    publisher: { name: storeName, origin, did },
+    front_agent: compiled.frontAgent,
+    network_definition: '/networks/agentify_store.network.json',
+    hocon_source: '/networks/agentify_store.hocon',
+    runtime_url: '/runtime.js',
+    links_url: '/links.json',
+    jwks_url: '/.well-known/jwks.json',
+    inference_policy: {
+      mode: 'hybrid_browser_native',
+      router: 'mozilla-otari',
+      default_base_url: compiled.llmConfig.baseUrl,
+      chat_completions_path: '/v1/chat/completions',
+      byok_allowed: true,
+      deterministic_fastpath: true,
     },
-    keyedPrivateJwk,
-    issuedAt,
-  );
-
-  const agentCard = await signManifestWithEntry(
-    {
-      name: compiled.displayName,
-      description: compiled.description,
-      version: compiled.version,
-      provider: { organization: storeName, url: origin },
-      defaultInputModes: ['application/json', 'text/plain'],
-      defaultOutputModes: ['application/json', 'text/plain'],
-      supportedInterfaces: [
-        { url: `${origin}/agent-manifest.json`, protocolBinding: 'HTTP+JSON', protocolVersion: '1.0' },
-      ],
-      capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: true },
-      skills: [
-        { id: 'search_catalog', name: 'Search Catalog', description: 'Find store products.', tags: ['commerce'] },
-        { id: 'negotiate_cart', name: 'Negotiate Cart', description: 'Floor-safe discounts.', tags: ['negotiation'] },
-      ],
-      jwksUri: '/.well-known/jwks.json',
+    guardrails: {
+      require_human_approval_for: compiled.guardrails.requireHumanApprovalFor,
+      sly_data_private_keys: compiled.guardrails.slyDataPrivateKeys,
+      deny_origins: compiled.guardrails.denyOrigins,
+      max_negotiation_rounds: compiled.guardrails.maxNegotiationRounds,
+      allow_below_floor_pricing: compiled.guardrails.allowBelowFloorPricing,
+      prompt_injection_defense: compiled.guardrails.promptInjectionDefense,
     },
-    keyedPrivateJwk,
-    issuedAt,
-  );
+    discovery_refs: {
+      agent_card: '/.well-known/agent-card.json',
+      ucp: '/.well-known/ucp',
+      ai_catalog: '/.well-known/ai-catalog.json',
+      ard: '/.well-known/ard.json',
+      agent_facts: '/.well-known/agentfacts.json',
+    },
+    catalog_summary: {
+      currency: input.currency,
+      sku_count: input.products.length,
+      max_discount_pct: Math.round(input.maxDiscountPct),
+    },
+  });
 
-  const ucpManifest = await signManifestWithEntry(
-    {
-      ucp: {
-        version: '2026-08-25',
-        services: {
-          'dev.ucp.shopping': [
-            {
-              version: '2026-08-25',
-              spec: 'https://ucp.dev/specs/shopping',
-              transport: 'embedded',
-              endpoint: '/runtime.js',
-              schema: '/agent-manifest.json',
-            },
-          ],
-        },
-        capabilities: {
-          'dev.ucp.shopping.catalog': [{ version: '2026-08-25', spec: 'https://ucp.dev/specs/shopping/catalog', schema: 'https://ucp.dev/schemas/shopping/catalog.json' }],
-          'dev.ucp.shopping.checkout': [{ version: '2026-08-25', spec: 'https://ucp.dev/specs/shopping/checkout', schema: 'https://ucp.dev/schemas/shopping/checkout.json' }],
-        },
-        payment_handlers: {
-          'org.fidoalliance.ap2': [{ id: 'ap2_browser_signer', version: '2026-08-25', spec: 'https://fidoalliance.org/specs/ap2/v1' }],
-        },
+  const linksManifest = await sign({
+    schema_version: '0.3',
+    updated_at: issuedAt,
+    default_consent_required: true,
+    sly_data_stripping: true,
+    peers: [],
+  });
+
+  const agentCard = await sign({
+    name: compiled.displayName,
+    description: compiled.description,
+    version: compiled.version,
+    provider: { organization: storeName, url: origin },
+    defaultInputModes: ['application/json', 'text/plain'],
+    defaultOutputModes: ['application/json', 'text/plain'],
+    supportedInterfaces: [
+      { url: `${origin}/agent-manifest.json`, protocolBinding: 'HTTP+JSON', protocolVersion: '1.0' },
+    ],
+    capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: true },
+    skills: [
+      { id: 'search_catalog', name: 'Search Catalog', description: 'Find store products.', tags: ['commerce'] },
+      { id: 'negotiate_cart', name: 'Negotiate Cart', description: 'Floor-safe discounts.', tags: ['negotiation'] },
+    ],
+    jwksUri: '/.well-known/jwks.json',
+  });
+
+  const ucpManifest = await sign({
+    ucp: {
+      version: ucpVer,
+      services: {
+        'dev.ucp.shopping': [
+          { version: ucpVer, spec: `${ucpBase}/specs/shopping`, transport: 'embedded', endpoint: '/runtime.js', schema: '/agent-manifest.json' },
+        ],
       },
-      keys: [keyedPublicJwk],
+      capabilities: {
+        'dev.ucp.shopping.catalog': [{ version: ucpVer, spec: `${ucpBase}/specs/shopping/catalog`, schema: `${ucpBase}/schemas/shopping/catalog.json` }],
+        'dev.ucp.shopping.checkout': [{ version: ucpVer, spec: `${ucpBase}/specs/shopping/checkout`, schema: `${ucpBase}/schemas/shopping/checkout.json` }],
+      },
+      payment_handlers: {
+        'org.fidoalliance.ap2': [{ id: 'ap2_browser_signer', version: ucpVer, spec: 'https://fidoalliance.org/specs/ap2/v1' }],
+      },
     },
-    keyedPrivateJwk,
-    issuedAt,
-  );
+    keys: [keyedPublicJwk],
+  });
+
+  const aiCatalog = await sign({
+    version: '1.0',
+    publisher: { name: storeName, domain: hostname, did, nanda_handle: urn },
+    resources: [
+      {
+        resource_id: urn,
+        type: 'agent-card',
+        name: compiled.displayName,
+        endpoint: '/agent-manifest.json',
+        ard_enabled: true,
+        capabilities: { protocols },
+        agent_facts_ref: '/.well-known/agentfacts.json',
+        card_ref: '/.well-known/agent-card.json',
+      },
+    ],
+  });
+  const ardManifest = await sign({
+    ard_version: '1.0',
+    catalog_ref: '/.well-known/ai-catalog.json',
+    indexed_resources: [{ id: urn, protocols }],
+  });
+  const agentFacts = await sign({
+    core_identity: { agent_id: urn, agent_name: compiled.displayName, version: compiled.version, created_timestamp: issuedAt },
+    privacy_boundary: { sly_data_isolation: true, redacted_keys: compiled.guardrails.slyDataPrivateKeys, peer_consent_required: true },
+    compliance_regulatory: { human_oversight_gate: true, prompt_injection_defense: compiled.guardrails.promptInjectionDefense },
+    verification: { issuer: did, kid, algorithm: 'EdDSA' },
+  });
 
   const checks = await Promise.all([
     verifySignedManifest(oawManifest, jwks),
     verifySignedManifest(linksManifest, jwks),
     verifySignedManifest(agentCard, jwks),
     verifySignedManifest(ucpManifest, jwks),
+    verifySignedManifest(aiCatalog, jwks),
+    verifySignedManifest(ardManifest, jwks),
+    verifySignedManifest(agentFacts, jwks),
   ]);
   if (!checks.every((c) => c.ok)) {
     throw new Error('Generated store kit failed Ed25519 self-verification');
   }
 
-  const oawJson = JSON.stringify(oawManifest, null, 2) + '\n';
+  const fmt = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
+  const oawJson = fmt(oawManifest);
   const files: Record<string, string> = {
     'networks/agentify_store.hocon': hoconSource,
-    'networks/agentify_store.network.json': JSON.stringify(compiled, null, 2) + '\n',
+    'networks/agentify_store.network.json': fmt(compiled),
     'agent-manifest.json': oawJson,
     '.well-known/agent-manifest.json': oawJson,
-    'links.json': JSON.stringify(linksManifest, null, 2) + '\n',
-    '.well-known/agent-card.json': JSON.stringify(agentCard, null, 2) + '\n',
-    '.well-known/ucp': JSON.stringify(ucpManifest, null, 2) + '\n',
-    '.well-known/jwks.json': JSON.stringify(jwks, null, 2) + '\n',
-    'catalog-draft.json':
-      JSON.stringify(
-        {
-          currency: input.currency,
-          products: input.products.map((p, idx) => ({
-            id: `prod_${sanitizeSlug(p.name)}_${idx + 1}`,
-            name: p.name.trim(),
-            category: p.category.trim() || 'general',
-            priceCents: p.priceCents,
-            minFloorCents: p.minFloorCents,
-          })),
-        },
-        null,
-        2,
-      ) + '\n',
+    'links.json': fmt(linksManifest),
+    '.well-known/agent-card.json': fmt(agentCard),
+    '.well-known/ucp': fmt(ucpManifest),
+    '.well-known/ai-catalog.json': fmt(aiCatalog),
+    '.well-known/ard.json': fmt(ardManifest),
+    '.well-known/agentfacts.json': fmt(agentFacts),
+    '.well-known/jwks.json': fmt(jwks),
+    'catalog-draft.json': fmt({
+      currency: input.currency,
+      products: input.products.map((p, idx) => ({
+        id: `prod_${sanitizeSlug(p.name)}_${idx + 1}`,
+        name: p.name.trim(),
+        category: p.category.trim() || 'general',
+        priceCents: p.priceCents,
+        minFloorCents: p.minFloorCents,
+      })),
+    }),
   };
 
   const safeOriginLiteral = JSON.stringify(origin).replace(/</g, '\\u003c');

@@ -1,6 +1,7 @@
 import { verifySignedManifest, type JwksDocument, type ManifestVerificationResult } from '../crypto/jws';
-import type { ShippingQuote } from '../domain/types';
+import { computeSwiftShipRates, type SwiftShipRate } from '../domain/shipping.js';
 import { sanitizeForExternalBoundary, type SlyDataVault } from './sly-data';
+import { fetchBoundedText, validateHttpOrigin } from './url-safety';
 
 export interface PeerLinkDescriptor {
   readonly id: string;
@@ -72,26 +73,14 @@ export class PeerSecurityError extends Error {
 }
 
 function validatePeerUrl(url: string, denyOrigins: readonly string[] = []): string {
-  const trimmed = url.trim();
-  if (trimmed.includes('\\')) {
-    throw new PeerSecurityError('Peer URL must not contain backslashes');
-  }
-  if (trimmed.startsWith('//')) {
-    throw new PeerSecurityError('Protocol-relative peer URLs are disallowed');
-  }
-  if (trimmed.startsWith('/')) {
-    return trimmed;
-  }
-  const parsed = new URL(trimmed);
-  const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
   const currentIsHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
-  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalHost && !currentIsHttps)) {
-    throw new PeerSecurityError(`Disallowed peer URL protocol '${parsed.protocol}'`);
-  }
-  if (denyOrigins.includes(parsed.origin)) {
-    throw new PeerSecurityError(`Peer origin '${parsed.origin}' is blocked by guardrail policy`);
-  }
-  return parsed.toString();
+  return validateHttpOrigin(url, {
+    allowRelative: true,
+    allowLocalhost: !currentIsHttps,
+    denyOrigins,
+    label: 'Peer URL',
+    errorFactory: (message) => new PeerSecurityError(message),
+  });
 }
 
 export class PeerFederationClient {
@@ -154,7 +143,7 @@ export class PeerFederationClient {
 
   hydrateConsents(grants: readonly PeerConsentGrant[]): void {
     for (const grant of grants) {
-      if (grant.manifestSignatureOk) {
+      if (grant.manifestSignatureOk && typeof grant.pinnedKeyX === 'string' && grant.pinnedKeyX.length >= 32) {
         this.consents.set(grant.peerId, grant);
       }
     }
@@ -179,6 +168,16 @@ export class PeerFederationClient {
     return this.resolveUrl(trimmed);
   }
 
+  private isSameOriginPair(a: string, b: string): boolean {
+    const isAbsA = /^https?:\/\//i.test(a);
+    const isAbsB = /^https?:\/\//i.test(b);
+    if (!isAbsA && !isAbsB) return true;
+    if (isAbsA && isAbsB) return new URL(a).origin === new URL(b).origin;
+    const browserOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+    if (!browserOrigin || browserOrigin === 'null') return false;
+    return new URL(isAbsA ? a : b).origin === browserOrigin;
+  }
+
   async inspectPeerManifest(manifestUrl: string, jwksUrl?: string): Promise<{
     manifest: Record<string, unknown>;
     verification: ManifestVerificationResult;
@@ -186,11 +185,11 @@ export class PeerFederationClient {
     resolvedManifestUrl: string;
   }> {
     const resolvedManifestUrl = this.resolveUrl(manifestUrl);
-    const manifestRes = await this.fetchImpl(resolvedManifestUrl);
+    const manifestRes = await fetchBoundedText(resolvedManifestUrl, this.fetchImpl);
     if (!manifestRes.ok) {
-      throw new Error(`Failed to fetch peer manifest (${manifestRes.status}): ${manifestUrl}`);
+      throw new Error(`Failed to fetch peer manifest (${manifestRes.detail}): ${manifestUrl}`);
     }
-    const manifest = (await manifestRes.json()) as Record<string, unknown>;
+    const manifest = JSON.parse(manifestRes.text) as Record<string, unknown>;
     const rawJwksUrl = jwksUrl ?? (typeof manifest['jwks_url'] === 'string' ? manifest['jwks_url'] : undefined);
     if (!rawJwksUrl) {
       return { manifest, verification: { ok: false, reason: 'Peer manifest missing jwks_url' }, resolvedManifestUrl };
@@ -198,20 +197,18 @@ export class PeerFederationClient {
     const resolvedJwksUrl = jwksUrl
       ? this.resolveUrl(rawJwksUrl)
       : this.resolveAgainstManifest(rawJwksUrl, resolvedManifestUrl);
-    if (/^https?:\/\//i.test(resolvedManifestUrl) && /^https?:\/\//i.test(resolvedJwksUrl)) {
-      if (new URL(resolvedManifestUrl).origin !== new URL(resolvedJwksUrl).origin) {
-        return {
-          manifest,
-          verification: { ok: false, reason: 'Peer jwks_url origin must match manifest origin' },
-          resolvedManifestUrl,
-        };
-      }
+    if (!this.isSameOriginPair(resolvedManifestUrl, resolvedJwksUrl)) {
+      return {
+        manifest,
+        verification: { ok: false, reason: 'Peer jwks_url origin must match manifest origin' },
+        resolvedManifestUrl,
+      };
     }
-    const jwksRes = await this.fetchImpl(resolvedJwksUrl);
+    const jwksRes = await fetchBoundedText(resolvedJwksUrl, this.fetchImpl);
     if (!jwksRes.ok) {
-      return { manifest, verification: { ok: false, reason: `Failed to fetch peer JWKS (${jwksRes.status})` }, resolvedManifestUrl };
+      return { manifest, verification: { ok: false, reason: `Failed to fetch peer JWKS (${jwksRes.detail})` }, resolvedManifestUrl };
     }
-    const jwks = (await jwksRes.json()) as JwksDocument;
+    const jwks = JSON.parse(jwksRes.text) as JwksDocument;
     const verification = await verifySignedManifest(manifest, jwks);
     const keyX = verification.ok
       ? jwks.keys?.find((key) => typeof key === 'object' && key !== null && key.kid === verification.kid)?.x
@@ -237,6 +234,9 @@ export class PeerFederationClient {
       typeof manifest['data_endpoint'] === 'string'
         ? this.resolveAgainstManifest(manifest['data_endpoint'], resolvedManifestUrl)
         : undefined;
+    if (dataUrl && !this.isSameOriginPair(resolvedManifestUrl, dataUrl)) {
+      throw new PeerSecurityError('Peer data_endpoint origin must match manifest origin');
+    }
     const jwksUrl =
       typeof manifest['jwks_url'] === 'string'
         ? this.resolveAgainstManifest(manifest['jwks_url'], resolvedManifestUrl)
@@ -311,8 +311,8 @@ export class PeerFederationClient {
     if (!verification.ok) {
       throw new PeerSecurityError(`Peer '${peerId}' signature changed or failed verification`);
     }
-    if (consent.pinnedKeyX && keyX && consent.pinnedKeyX !== keyX) {
-      throw new PeerSecurityError(`Peer '${peerId}' signing key changed since visitor consent was granted`);
+    if (!consent.pinnedKeyX || !keyX || consent.pinnedKeyX !== keyX) {
+      throw new PeerSecurityError(`Peer '${peerId}' signing key changed or is unpinned since consent was granted`);
     }
 
     const { sanitized, redactedKeys, secretValueHits } = sanitizeForExternalBoundary(
@@ -335,38 +335,28 @@ export class PeerFederationClient {
       throw new Error(`Peer '${peerId}' does not expose a data_url`);
     }
 
-    const dataRes = await this.fetchImpl(this.resolveUrl(dataUrl));
-    if (!dataRes.ok) {
-      throw new Error(`Peer '${peerId}' capability fetch failed (${dataRes.status})`);
+    const resolvedDataUrl = this.resolveUrl(dataUrl);
+    const resolvedManifestForCheck = this.resolveUrl(peer.manifest_url);
+    if (!this.isSameOriginPair(resolvedManifestForCheck, resolvedDataUrl)) {
+      throw new PeerSecurityError(`Peer '${peerId}' data_url origin must match manifest origin`);
     }
-    const rawData = (await dataRes.json()) as Record<string, unknown>;
+    const dataRes = await fetchBoundedText(resolvedDataUrl, this.fetchImpl);
+    if (!dataRes.ok) {
+      throw new Error(`Peer '${peerId}' capability fetch failed (${dataRes.detail})`);
+    }
+    const rawData = JSON.parse(dataRes.text) as Record<string, unknown>;
 
     if (peerId === 'swiftship_logistics' && capability === 'get_shipping_quotes') {
       const totalWeightGrams =
         typeof sanitized['totalWeightGrams'] === 'number' && Number.isFinite(sanitized['totalWeightGrams'])
           ? Math.max(0, sanitized['totalWeightGrams'])
-          : 500;
-      const weightKg = totalWeightGrams / 1000;
-      const rates = Array.isArray(rawData['rates']) ? rawData['rates'] : [];
-      const quotes: ShippingQuote[] = rates.map((rate) => {
-        const rec = rate as {
-          id: string;
-          label: string;
-          etaDays: number;
-          baseCents: number;
-          perKgCents: number;
-          carbonGrams: number;
-        };
-        return {
-          id: rec.id,
-          label: rec.label,
-          provider: 'SwiftShip Carbon Logistics',
-          etaDays: rec.etaDays,
-          priceCents: Math.round(rec.baseCents + rec.perKgCents * weightKg),
-          carbonGrams: Math.round(rec.carbonGrams + weightKg * 120),
-          source: 'peer_swiftship',
-        };
-      });
+          : 0;
+      const rates = Array.isArray(rawData['rates']) ? (rawData['rates'] as SwiftShipRate[]) : [];
+      const provider =
+        typeof rawData['provider'] === 'string' && rawData['provider'].trim().length > 0
+          ? rawData['provider']
+          : 'SwiftShip Carbon Logistics';
+      const quotes = computeSwiftShipRates(provider, rates, totalWeightGrams);
       return { peerId, capability, verification, firewallReport, data: quotes };
     }
 

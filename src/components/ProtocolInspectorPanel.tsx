@@ -35,14 +35,23 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
   const [contents, setContents] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, ManifestVerificationResult>>({});
   const [tamperSimulated, setTamperSimulated] = useState(false);
+  const [verifiedTamper, setVerifiedTamper] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [auditUrl, setAuditUrl] = useState('');
   const [auditReport, setAuditReport] = useState<OawConformanceReport | null>(null);
   const [auditing, setAuditing] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
+  const [mcpProbe, setMcpProbe] = useState<{ busy: boolean; ok?: boolean; detail?: string }>({ busy: false });
   const requestIdRef = useRef(0);
   const auditRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const panelPrefix = useId();
   const { registerRef, handleKeyDown } = useRovingKeys(
     TABS.map((t) => t.id),
@@ -101,15 +110,17 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
               return;
             }
             const rawText = await res.text();
-            nextContents[tab.id] = rawText;
-
             if (tab.signed) {
               const parsed = JSON.parse(rawText) as Record<string, unknown>;
               const candidate =
                 simulateTamper && tab.id === 'oaw'
                   ? { ...parsed, description: `${String(parsed['description'] ?? '')} [TAMPERED]` }
                   : parsed;
+              nextContents[tab.id] =
+                simulateTamper && tab.id === 'oaw' ? JSON.stringify(candidate, null, 2) : rawText;
               nextResults[tab.id] = await verifySignedManifest(candidate, jwks);
+            } else {
+              nextContents[tab.id] = rawText;
             }
           } catch (error) {
             if (!nextContents[tab.id]) {
@@ -128,6 +139,7 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
       if (requestIdRef.current !== requestId) return;
       setContents(nextContents);
       setResults(nextResults);
+      setVerifiedTamper(simulateTamper);
     } catch (error) {
       if (requestIdRef.current !== requestId) return;
       setFetchError(error instanceof Error ? error.message : 'Verification error');
@@ -175,7 +187,7 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
             }`}
           >
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-            {tamperSimulated ? 'Tamper Active (1 byte changed)' : 'Simulate Tamper'}
+            {tamperSimulated ? 'Tamper Active ([TAMPERED] appended)' : 'Simulate Tamper'}
           </button>
           <button
             type="button"
@@ -348,6 +360,17 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
             )}
           </div>
 
+          {verifiedTamper && activeTab.id === 'oaw' && activeResult && !activeResult.ok ? (
+            <p role="status" className="border-b border-danger-border bg-danger-soft px-4 py-2 text-xs font-medium text-danger-ink">
+              Simulated mutation active: appended <span className="font-mono">[TAMPERED]</span> to <span className="font-mono">description</span> below; Ed25519 verification rejected the modified payload.
+            </p>
+          ) : tamperSimulated && !verifiedTamper && activeTab.id === 'oaw' ? (
+            <p role="status" className="border-b border-line bg-canvas px-4 py-2 text-xs font-medium text-ink-muted">
+              {verifying
+                ? 'Applying simulated tamper and re-verifying against JWKS…'
+                : 'Simulated tamper has not been verified (artifact load failed); showing previous verified payload.'}
+            </p>
+          ) : null}
           <pre
             tabIndex={0}
             role="region"
@@ -364,13 +387,86 @@ export function ProtocolInspectorPanel({ webMcpStatus }: ProtocolInspectorPanelP
           <div>
             <h2 className="text-lg font-semibold text-ink">W3C WebMCP Registration (document.modelContext)</h2>
             <p className="text-sm text-ink-muted">
-              Uses the late-2026 <span className="font-mono text-xs">document.modelContext.registerTool</span> specification with <span className="font-mono text-xs">AbortSignal</span> teardown.
+              Uses the late-2026 <span className="font-mono text-xs">document.modelContext.registerTool</span> specification with <span className="font-mono text-xs">AbortSignal</span> teardown, plus a live remote <span className="font-mono text-xs">POST /mcp</span> JSON-RPC 2.0 endpoint.
             </p>
           </div>
-          <span className="rounded-md border border-brand-border bg-brand-soft px-2.5 py-1 font-mono text-xs font-semibold text-brand-ink">
-            {webMcpStatus?.mode ?? 'initializing'}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={mcpProbe.busy}
+              onClick={() => {
+                setMcpProbe({ busy: true });
+                void (async () => {
+                  try {
+                    const signal = AbortSignal.timeout(8000);
+                    const initRes = await fetch('/mcp', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
+                      signal,
+                    });
+                    if (!initRes.ok) {
+                      if (!mountedRef.current) return;
+                      setMcpProbe({ busy: false, ok: false, detail: `HTTP ${initRes.status} (static preview without /mcp route)` });
+                      return;
+                    }
+                    const initJson = (await initRes.json()) as { result?: { protocolVersion?: string }; error?: { message?: string } };
+                    if (initJson.error) {
+                      if (!mountedRef.current) return;
+                      setMcpProbe({ busy: false, ok: false, detail: `MCP initialize error: ${initJson.error.message ?? 'unknown'}` });
+                      return;
+                    }
+                    const listRes = await fetch('/mcp', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+                      signal,
+                    });
+                    if (!listRes.ok) {
+                      if (!mountedRef.current) return;
+                      setMcpProbe({ busy: false, ok: false, detail: `HTTP ${listRes.status} calling tools/list` });
+                      return;
+                    }
+                    const listJson = (await listRes.json()) as { result?: { tools?: { name: string }[] }; error?: { message?: string } };
+                    if (listJson.error) {
+                      if (!mountedRef.current) return;
+                      setMcpProbe({ busy: false, ok: false, detail: `MCP tools/list error: ${listJson.error.message ?? 'unknown'}` });
+                      return;
+                    }
+                    const names = (listJson.result?.tools ?? []).map((t) => t.name).join(', ');
+                    if (!mountedRef.current) return;
+                    setMcpProbe({
+                      busy: false,
+                      ok: true,
+                      detail: `Live /mcp OK (protocol ${initJson.result?.protocolVersion ?? 'unknown'}): ${names}`,
+                    });
+                  } catch {
+                    if (!mountedRef.current) return;
+                    setMcpProbe({ busy: false, ok: false, detail: 'Unable to reach /mcp endpoint in this environment.' });
+                  }
+                })();
+              }}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-control-border bg-canvas px-3 text-xs font-semibold text-ink hover:border-brand hover:text-brand-ink disabled:opacity-60"
+            >
+              {mcpProbe.busy ? 'Probing /mcp…' : 'Probe Live /mcp'}
+            </button>
+            <span className="rounded-md border border-brand-border bg-brand-soft px-2.5 py-1 font-mono text-xs font-semibold text-brand-ink">
+              {webMcpStatus?.mode ?? 'initializing'}
+            </span>
+          </div>
         </div>
+        {mcpProbe.detail && (
+          <p
+            role="status"
+            className={`rounded-lg border px-3 py-2 font-mono text-xs ${
+              mcpProbe.ok
+                ? 'border-brand-border bg-brand-soft text-brand-ink'
+                : 'border-line bg-canvas text-ink-muted'
+            }`}
+          >
+            {mcpProbe.detail}
+          </p>
+        )}
 
         <div
           tabIndex={0}

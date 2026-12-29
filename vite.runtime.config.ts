@@ -7,16 +7,15 @@ export default defineConfig({
     emptyOutDir: false,
     outDir: 'public',
     target: 'es2022',
-    minify: 'esbuild',
+    minify: true,
     sourcemap: false,
-    lib: {
-      entry: resolve(import.meta.dirname, 'src/runtime/standalone.ts'),
-      formats: ['es'],
-      fileName: () => 'runtime.js',
-    },
     rollupOptions: {
+      input: resolve(import.meta.dirname, 'src/runtime/standalone.ts'),
+      preserveEntrySignatures: 'strict',
       external: [],
       output: {
+        format: 'es',
+        entryFileNames: 'runtime.js',
         codeSplitting: false,
       },
     },

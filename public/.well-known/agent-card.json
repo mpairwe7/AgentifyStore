@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "provider": {
     "organization": "AgentifyStore Open Reference",
-    "url": "https://agentifystore.example"
+    "url": "https://agentifystore.vercel.app"
   },
   "defaultInputModes": [
     "application/json",
@@ -16,12 +16,12 @@
   ],
   "supportedInterfaces": [
     {
-      "url": "https://agentifystore.example/agent-manifest.json",
+      "url": "https://agentifystore.vercel.app/agent-manifest.json",
       "protocolBinding": "HTTP+JSON",
       "protocolVersion": "1.0"
     },
     {
-      "url": "https://agentifystore.example/mcp",
+      "url": "https://agentifystore.vercel.app/mcp",
       "protocolBinding": "JSONRPC",
       "protocolVersion": "1.0"
     }
@@ -86,14 +86,14 @@
     "otariVirtualKey": {
       "type": "http",
       "scheme": "bearer",
-      "description": "Optional client-local Mozilla Otari virtual key (otari-mk-...) stored in browser only."
+      "description": "Optional client-local Mozilla Otari virtual key (otk_... or otari-mk-...) stored in browser only."
     }
   },
   "jwksUri": "/.well-known/jwks.json",
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "JZ5HXvKJLlyXlzCzuYr1oyn0h2tXRNnZ45llYKRSkw_qwWUKYG5XDQweA1YkNTdgvmmNcI0PBY-SD069nP5NBQ"
+      "signature": "8FkycwFrxb2ZQwcDkbk_rrd9Wm3_mFkYWh8s7jbfo9hfqgi3neHZXjat4YpaCMxVDg3ZS0T2taS7KwWXIbz_BA"
     }
   ]
 }

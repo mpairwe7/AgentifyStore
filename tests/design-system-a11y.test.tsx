@@ -423,4 +423,34 @@ describe('Adaptive theming, APG patterns, dialog inert lock & resilience', () =>
     expect(ids[0]).toBeTruthy();
     expect(ids[0]).not.toBe(ids[1]);
   });
+
+  it('restores original light meta theme-color when switching dark -> system', async () => {
+    const lightMeta = document.createElement('meta');
+    lightMeta.setAttribute('name', 'theme-color');
+    lightMeta.setAttribute('data-theme-color', 'light');
+    lightMeta.setAttribute('data-default', '#f8fafc');
+    lightMeta.setAttribute('content', '#0b1120');
+    document.head.appendChild(lightMeta);
+
+    window.localStorage.setItem('agentifystore:theme', 'dark');
+    globalThis.fetch = createStaticFetchMock() as unknown as typeof fetch;
+    const user = userEvent.setup();
+    try {
+      render(<App />);
+      await waitFor(() => {
+        expect(document.documentElement.dataset['theme']).toBe('dark');
+        expect(lightMeta.getAttribute('content')).toBe('#0b1120');
+      });
+
+      const systemRadios = screen.getAllByRole('radio', { name: /System theme/i });
+      await user.click(systemRadios[0]!);
+      await waitFor(() => {
+        expect(document.documentElement.dataset['theme']).toBeUndefined();
+        expect(lightMeta.getAttribute('content')).toBe('#f8fafc');
+      });
+    } finally {
+      window.localStorage.removeItem('agentifystore:theme');
+      lightMeta.remove();
+    }
+  });
 });

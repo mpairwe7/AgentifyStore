@@ -19,3 +19,13 @@ CREATE TABLE IF NOT EXISTS ap2_orders (
 
 CREATE INDEX IF NOT EXISTS idx_ap2_orders_created_at
   ON ap2_orders (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+  bucket_key TEXT PRIMARY KEY CHECK (char_length(bucket_key) BETWEEN 8 AND 128),
+  window_start TIMESTAMPTZ NOT NULL,
+  request_count INTEGER NOT NULL CHECK (request_count > 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_rate_limits_updated_at
+  ON api_rate_limits (updated_at);

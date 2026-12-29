@@ -21,6 +21,16 @@
     {
       "source": "/api/(.*)",
       "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
+    {
+      "source": "/(mcp|api/mcp)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, MCP-Protocol-Version" },
         { "key": "Cache-Control", "value": "no-store" }
       ]
     },
@@ -86,7 +96,11 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api(?:/|$)|\\.well-known/|networks/|peers/|assets/|agent-manifest\\.json|links\\.json|runtime\\.js|site\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    },
+    {
+      "source": "/((?!api(?:/|$)|mcp(?:/|$)|\\.well-known/|networks/|peers/|assets/|agent-manifest\\.json|links\\.json|runtime\\.js|site\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

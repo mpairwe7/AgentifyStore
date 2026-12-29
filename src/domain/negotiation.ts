@@ -1,22 +1,24 @@
-import { computeCartTotals } from './cart';
+import { computeCartTotals } from './cart.js';
 import {
   formatUsd,
   type CartItem,
   type NegotiationProposal,
   type NegotiationResult,
   type NegotiationRound,
-} from './types';
+} from './types.js';
 
 export const MAX_NEGOTIATION_ROUNDS = 3;
+export const MAX_REQUESTED_DISCOUNT_PCT = 1000;
 
 export function evaluateNegotiation(
   items: readonly CartItem[],
   proposal: NegotiationProposal,
-  roundHistory: readonly NegotiationRound[] = [],
+  roundHistory: readonly NegotiationRound[] | number = [],
   nowIso = new Date().toISOString(),
 ): NegotiationResult {
   const totals = computeCartTotals(items, 0);
-  const round = roundHistory.length + 1;
+  const priorCount = typeof roundHistory === 'number' ? Math.max(0, Math.trunc(roundHistory)) : roundHistory.length;
+  const round = priorCount + 1;
 
   if (totals.itemCount === 0 || totals.subtotalCents <= 0) {
     const record: NegotiationRound = {
@@ -36,7 +38,7 @@ export function evaluateNegotiation(
     };
   }
 
-  if (roundHistory.length >= MAX_NEGOTIATION_ROUNDS) {
+  if (priorCount >= MAX_NEGOTIATION_ROUNDS) {
     const record: NegotiationRound = {
       round,
       requestedDiscountCents: 0,
@@ -56,13 +58,13 @@ export function evaluateNegotiation(
 
   let requestedTotalDiscountCents = 0;
   if (proposal.targetTotalCents !== undefined) {
-    if (!Number.isFinite(proposal.targetTotalCents) || proposal.targetTotalCents <= 0) {
+    if (!Number.isSafeInteger(proposal.targetTotalCents) || proposal.targetTotalCents <= 0) {
       const record: NegotiationRound = {
         round,
         requestedDiscountCents: 0,
         offeredDiscountCents: 0,
         outcome: 'rejected',
-        rationale: 'Target subtotal must be a positive amount in cents.',
+        rationale: 'Target subtotal must be a positive safe integer in cents.',
         timestamp: nowIso,
       };
       return {
@@ -73,15 +75,19 @@ export function evaluateNegotiation(
         roundRecord: record,
       };
     }
-    requestedTotalDiscountCents = Math.max(0, totals.subtotalCents - Math.round(proposal.targetTotalCents));
+    requestedTotalDiscountCents = Math.max(0, totals.subtotalCents - proposal.targetTotalCents);
   } else if (proposal.requestedDiscountPct !== undefined) {
-    if (!Number.isFinite(proposal.requestedDiscountPct) || proposal.requestedDiscountPct <= 0) {
+    if (
+      !Number.isFinite(proposal.requestedDiscountPct) ||
+      proposal.requestedDiscountPct <= 0 ||
+      proposal.requestedDiscountPct > MAX_REQUESTED_DISCOUNT_PCT
+    ) {
       const record: NegotiationRound = {
         round,
         requestedDiscountCents: 0,
         offeredDiscountCents: 0,
         outcome: 'rejected',
-        rationale: 'Requested discount percentage must be greater than zero.',
+        rationale: `Requested discount percentage must be between 0 and ${MAX_REQUESTED_DISCOUNT_PCT}%.`,
         timestamp: nowIso,
       };
       return {

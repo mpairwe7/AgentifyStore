@@ -102,10 +102,15 @@ async function main() {
     await sql.query(statement);
   }
 
-  const verification = await sql`SELECT to_regclass('public.ap2_orders') AS table_name, current_database() AS database_name`;
+  const verification = await sql`
+    SELECT
+      to_regclass('public.ap2_orders') AS orders_table,
+      to_regclass('public.api_rate_limits') AS rate_limits_table,
+      current_database() AS database_name
+  `;
   const row = verification[0];
-  if (!row || row.table_name !== 'ap2_orders') {
-    throw new Error('Migration verification failed: public.ap2_orders not found');
+  if (!row || row.orders_table !== 'ap2_orders' || row.rate_limits_table !== 'api_rate_limits') {
+    throw new Error('Migration verification failed: expected public.ap2_orders and public.api_rate_limits');
   }
 
   process.stdout.write(
@@ -113,7 +118,7 @@ async function main() {
       ok: true,
       statementsApplied: statements.length,
       database: row.database_name,
-      table: row.table_name,
+      tables: [row.orders_table, row.rate_limits_table],
     }) + '\n',
   );
 }

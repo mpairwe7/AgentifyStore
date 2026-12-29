@@ -3,6 +3,7 @@ import { GET as healthGet } from '../api/health';
 import { GET as ordersGet, POST as ordersPost } from '../api/orders';
 import {
   checkNeonHealth,
+  enforceNeonRateLimit,
   listVerifiedOrders,
   verifyAndRecordAp2Order,
   type SqlRunner,
@@ -15,8 +16,11 @@ import {
 import { base64UrlEncode, sha256Hex, toUtf8Bytes } from '../src/crypto/jws';
 import { canonicalizeJson } from '../src/crypto/jcs';
 import { PUBLIC_CATALOG } from '../src/domain/catalog';
+import { computeSwiftShipQuote } from '../src/domain/shipping';
 import { toOrderId, toProductId, type CartItem } from '../src/domain/types';
+import { AgentifyRuntime } from '../src/runtime/orchestrator';
 import { fetchNeonHealth, fetchNeonOrders, syncOrderToNeon } from '../src/storage/neonClient';
+import swiftshipData from '../public/peers/swiftship-logistics/data.json';
 
 function sampleCart(): CartItem[] {
   const first = PUBLIC_CATALOG[0];
@@ -241,7 +245,12 @@ describe('Neon AP2 order & replay ledger', () => {
 
   it('reports health metadata and clamps listVerifiedOrders limit', async () => {
     const health = await checkNeonHealth(async () => [
-      { database_name: 'neondb', pg_version: 'PostgreSQL 18.1 on x86_64-pc-linux-gnu', order_count: 3 },
+      {
+        database_name: 'neondb',
+        pg_version: 'PostgreSQL 18.1 on x86_64-pc-linux-gnu',
+        order_count: 3,
+        rate_limit_table: 'api_rate_limits',
+      },
     ]);
     expect(health.databaseName).toBe('neondb');
     expect(health.postgresVersion).toBe('PostgreSQL 18.1');
@@ -496,5 +505,111 @@ describe('Neon AP2 order & replay ledger', () => {
     expect(parsed.state).toBe('connected');
     expect(parsed.orders).toHaveLength(1);
     expect(parsed.orders[0]?.orderId).toBe('ord_validrow001');
+  });
+
+  it('accepts lightweight SKU (< 400g) with SwiftShip quote and enforces exact tariff parity', async () => {
+    const fido = PUBLIC_CATALOG.find((p) => p.id === 'prod_fido_key_p2');
+    expect(fido?.weightGrams).toBe(18);
+    const rate = swiftshipData.rates.find((r) => r.id === 'eco_ground')!;
+    const shipping = computeSwiftShipQuote(swiftshipData.provider, rate, 18);
+    const quote = await buildCheckoutQuote([{ productId: toProductId('prod_fido_key_p2'), quantity: 1 }], 0, shipping);
+    const bundle = await createUserApprovalMandates(quote, 'Demo Card');
+
+    const res = await verifyAndRecordAp2Order(
+      { orderId: 'ord_lightweight1', quote, mandateBundle: bundle },
+      makeFakeInsertSql(),
+      Date.parse(quote.issuedAt) + 1000,
+    );
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.status).toBe(201);
+
+    const rt = new AgentifyRuntime();
+    rt.addToCart('prod_fido_key_p2', 1);
+    expect(rt.getCartTotals().totalWeightGrams).toBe(18);
+  });
+
+  it('rejects mass-assignment extra keys and raw secret token strings in POST payload', async () => {
+    const quote = await buildCheckoutQuote(sampleCart(), 0);
+    const bundle = await createUserApprovalMandates(quote, 'Demo Card');
+
+    const extraTop = await verifyAndRecordAp2Order(
+      { orderId: 'ord_extra00001', quote, mandateBundle: bundle, admin: true },
+      makeFakeInsertSql(),
+    );
+    expect(extraTop.ok).toBe(false);
+    if (!extraTop.ok) expect(extraTop.code).toBe('INVALID_FORMAT');
+
+    const extraLine = await verifyAndRecordAp2Order(
+      {
+        orderId: 'ord_extra00002',
+        quote: { ...quote, lines: [{ ...quote.lines[0], note: 'injected' }] },
+        mandateBundle: bundle,
+      },
+      makeFakeInsertSql(),
+    );
+    expect(extraLine.ok).toBe(false);
+    if (!extraLine.ok) expect(extraLine.code).toBe('INVALID_FORMAT');
+
+    const extraJwk = await verifyAndRecordAp2Order(
+      {
+        orderId: 'ord_extra00003',
+        quote,
+        mandateBundle: { ...bundle, buyerPublicJwk: { ...bundle.buyerPublicJwk, ext: true } },
+      },
+      makeFakeInsertSql(),
+    );
+    expect(extraJwk.ok).toBe(false);
+    if (!extraJwk.ok) expect(extraJwk.code).toBe('INVALID_FORMAT');
+
+    for (const secretVal of [
+      'otk_live_secret_value_12345',
+      'sk_live_0123456789abcdef',
+      'postgresql://admin:supersecret@db.example/neondb',
+    ]) {
+      const res = await verifyAndRecordAp2Order(
+        {
+          orderId: 'ord_tokleak001',
+          quote,
+          mandateBundle: { ...bundle, paymentMethodLabel: secretVal },
+        },
+        makeFakeInsertSql(),
+      );
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.code).toBe('SLY_DATA_REJECTED');
+    }
+  });
+
+  it('enforces atomic Neon rate limit helper and handles empty ?limit= cleanly', async () => {
+    const allowed = await enforceNeonRateLimit('orders_post_test_bucket', 2, 60, async () => [
+      { request_count: 1, retry_after: 59 },
+    ]);
+    expect(allowed).toEqual({ allowed: true, remaining: 1, retryAfterSeconds: 59 });
+
+    const blocked = await enforceNeonRateLimit('orders_post_test_bucket', 2, 60, async () => [
+      { request_count: 3, retry_after: 42 },
+    ]);
+    expect(blocked).toEqual({ allowed: false, remaining: 0, retryAfterSeconds: 42 });
+
+    const listVerifiedOrdersMock = vi.fn(async () => []);
+    process.env['DATABASE_URL'] = 'postgres://user:pass@localhost/neondb';
+    try {
+      vi.resetModules();
+      vi.doMock('../lib/neon-orders.js', async () => {
+        const actual = await vi.importActual<typeof import('../lib/neon-orders.js')>('../lib/neon-orders.js');
+        return {
+          ...actual,
+          isNeonConfigured: () => true,
+          listVerifiedOrders: listVerifiedOrdersMock,
+        };
+      });
+      const { GET: mockedOrdersGet } = await import('../api/orders.js');
+      const emptyLimit = await mockedOrdersGet(new Request('https://example.test/api/orders?limit='));
+      expect(emptyLimit.status).toBe(200);
+      expect(listVerifiedOrdersMock).toHaveBeenCalledWith(20);
+    } finally {
+      vi.doUnmock('../lib/neon-orders.js');
+      vi.resetModules();
+      delete process.env['DATABASE_URL'];
+    }
   });
 });

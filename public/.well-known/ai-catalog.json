@@ -3,8 +3,8 @@
   "version": "1.0",
   "publisher": {
     "name": "AgentifyStore",
-    "domain": "agentifystore.example",
-    "did": "did:web:agentifystore.example",
+    "domain": "agentifystore.vercel.app",
+    "did": "did:web:agentifystore.vercel.app",
     "nanda_handle": "urn:nanda:agentifystore:concierge"
   },
   "resources": [
@@ -67,7 +67,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "q4uvbDyWizwhVAF57gSV74nFBfh9-f3199wtgAAN1LTNl-Nmby34eTk1bKBDVs4GQJXmyE2bzaRESGv_LgaXDw"
+      "signature": "ivHCd5YBoaDcfp2mvuKwVlZNsu-OvqW7O_qyVzmMFmfdhVFHDkjyuqjtVGgD7vIJpS2LEe-zQA02AnSq3N4CDw"
     }
   ]
 }

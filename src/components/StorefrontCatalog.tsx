@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpDown, Check, ChevronDown, GitCompare, Plus, Search, ShieldCheck, X } from 'lucide-react';
-import { CATEGORY_LABELS, type CatalogFilter } from '../domain/catalog';
+import { CATEGORY_LABELS, searchCatalog, type CatalogFilter } from '../domain/catalog';
 import { formatUsd, type ProductCategory, type PublicProduct } from '../domain/types';
 import type { PeerReliabilityScore } from '../runtime/peers';
 import { ProductArtwork } from './ProductArtwork';
@@ -98,7 +98,33 @@ export function StorefrontCatalog({
         <form
           toolname="search_catalog"
           tooldescription="Search AgentifyStore hardware catalog by text query, category, or sort order."
-          onSubmit={(e) => e.preventDefault()}
+          toolautosubmit="true"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const formData = new FormData(e.currentTarget);
+            const query = String(formData.get('query') ?? '').trim();
+            const rawSort = String(formData.get('sort') ?? 'featured');
+            const sort: NonNullable<CatalogFilter['sort']> =
+              rawSort === 'price_asc' || rawSort === 'price_desc' || rawSort === 'name'
+                ? rawSort
+                : 'featured';
+            const nextFilter: CatalogFilter = {
+              category: filter.category ?? 'all',
+              sort,
+              ...(query ? { query } : {}),
+            };
+            onFilterChange(nextFilter);
+            const native = e.nativeEvent as SubmitEvent & {
+              readonly agentInvoked?: boolean;
+              readonly respondWith?: (value: Promise<string> | string) => void;
+            };
+            if (native.agentInvoked && typeof native.respondWith === 'function') {
+              const matched = searchCatalog(nextFilter);
+              native.respondWith(
+                Promise.resolve(JSON.stringify({ ok: true, count: matched.length, products: matched })),
+              );
+            }
+          }}
           className="flex flex-col gap-3 sm:flex-row"
         >
           <div className="relative flex-1">

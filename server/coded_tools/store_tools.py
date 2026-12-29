@@ -99,42 +99,43 @@ def _to_public_product(product: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in product.items() if k != "minFloorCents"}
 
 
+def _aggregate_cart_quantities(cart_items: list[dict[str, Any]], catalog_by_id: dict[str, dict[str, Any]]) -> dict[str, int]:
+    totals_by_id: dict[str, int] = {}
+    for entry in cart_items:
+        if not isinstance(entry, dict):
+            continue
+        product_id = entry.get("productId")
+        qty = entry.get("quantity", 0)
+        if not isinstance(product_id, str) or not _is_strict_int(qty) or qty <= 0:
+            continue
+        product = catalog_by_id.get(product_id)
+        if not product:
+            continue
+        capped = min(totals_by_id.get(product_id, 0) + qty, int(product["stock"]))
+        if capped > 0:
+            totals_by_id[product_id] = capped
+    return totals_by_id
+
+
 def _cart_fingerprint(cart_items: list[dict[str, Any]]) -> str:
-    active = [
-        (str(entry["productId"]), int(entry["quantity"]))
-        for entry in cart_items
-        if isinstance(entry, dict)
-        and isinstance(entry.get("productId"), str)
-        and _is_strict_int(entry.get("quantity"))
-        and int(entry["quantity"]) > 0
-    ]
-    if not active:
+    catalog_by_id = {p["id"]: p for p in load_catalog()}
+    aggregated = _aggregate_cart_quantities(cart_items, catalog_by_id)
+    if not aggregated:
         return "empty"
-    active.sort(key=lambda pair: pair[0])
-    return "|".join(f"{pid}:{qty}" for pid, qty in active)
+    return "|".join(f"{pid}:{qty}" for pid, qty in sorted(aggregated.items(), key=lambda pair: pair[0]))
 
 
 def _compute_cart_totals(cart_items: list[dict[str, Any]]) -> dict[str, Any]:
     catalog_by_id = {p["id"]: p for p in load_catalog()}
+    aggregated = _aggregate_cart_quantities(cart_items, catalog_by_id)
     categories: set[str] = set()
     item_count = 0
     subtotal_cents = 0
     floor_total_cents = 0
     lines: list[dict[str, Any]] = []
 
-    for entry in cart_items:
-        if not isinstance(entry, dict):
-            continue
-        product_id = entry.get("productId")
-        if not isinstance(product_id, str):
-            continue
-        product = catalog_by_id.get(product_id)
-        qty = entry.get("quantity", 0)
-        if not product or not _is_strict_int(qty) or qty <= 0:
-            continue
-        capped = min(qty, int(product["stock"]))
-        if capped <= 0:
-            continue
+    for product_id, capped in aggregated.items():
+        product = catalog_by_id[product_id]
         line_sub = int(product["priceCents"]) * capped
         line_floor = int(product["minFloorCents"]) * capped
         categories.add(str(product["category"]))
@@ -153,6 +154,7 @@ def _compute_cart_totals(cart_items: list[dict[str, Any]]) -> dict[str, Any]:
     max_discount = max(0, subtotal_cents - floor_total_cents)
     bundle_discount = (subtotal_cents * BUNDLE_DISCOUNT_BPS) // 10000 if (item_count >= 3 or len(categories) >= 2) else 0
     bundle_discount = min(bundle_discount, max_discount)
+    fingerprint = "|".join(f"{pid}:{qty}" for pid, qty in sorted(aggregated.items(), key=lambda pair: pair[0])) or "empty"
 
     return {
         "lines": lines,
@@ -161,7 +163,7 @@ def _compute_cart_totals(cart_items: list[dict[str, Any]]) -> dict[str, Any]:
         "floorTotalCents": floor_total_cents,
         "bundleDiscountCents": bundle_discount,
         "maxDiscountCents": max_discount,
-        "cartFingerprint": _cart_fingerprint(cart_items),
+        "cartFingerprint": fingerprint,
     }
 
 

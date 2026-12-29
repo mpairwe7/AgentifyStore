@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Activity, ChevronDown, Cpu, Database, Download, KeyRound, Receipt, RefreshCw, Trash2 } from 'lucide-react';
 import { formatUsd, type OrderReceipt } from '../domain/types';
 import type { TraceRecord } from '../runtime/orchestrator';
-import { OTARI_PRESET_URLS, type OtariPreset, type OtariPublicConfig } from '../runtime/otari';
+import { OTARI_PRESET_URLS, normalizeOtariChatCompletionsUrl, type OtariPreset, type OtariPublicConfig } from '../runtime/otari';
 import type { NeonLedgerStatus } from '../storage/neonClient';
 import { downloadJsonFile } from '../utils/download';
 
@@ -56,6 +56,8 @@ export function OtariObservabilityPanel({
   const [fallbacks, setFallbacks] = useState(otariConfig.fallbackModels.join(', '));
   const [budgetCapCents, setBudgetCapCents] = useState(otariConfig.budgetCapCents);
   const [keyInput, setKeyInput] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const baseUrlErrorId = useId();
 
   useEffect(() => {
     setPreset(otariConfig.preset);
@@ -74,6 +76,7 @@ export function OtariObservabilityPanel({
         ? value
         : 'local_deterministic';
     setPreset(nextPreset);
+    setValidationError(null);
     if (OTARI_PRESET_URLS[nextPreset]) {
       setBaseUrl(OTARI_PRESET_URLS[nextPreset]);
     }
@@ -81,6 +84,15 @@ export function OtariObservabilityPanel({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    setValidationError(null);
+    if (preset !== 'local_deterministic') {
+      try {
+        normalizeOtariChatCompletionsUrl(baseUrl, preset);
+      } catch (error) {
+        setValidationError(error instanceof Error ? error.message : 'Invalid Otari endpoint URL');
+        return;
+      }
+    }
     const nextConfig: OtariPublicConfig = {
       ...otariConfig,
       preset,
@@ -158,6 +170,8 @@ export function OtariObservabilityPanel({
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               disabled={preset === 'local_deterministic'}
+              aria-invalid={validationError ? true : undefined}
+              aria-describedby={validationError ? baseUrlErrorId : undefined}
               placeholder="https://api.otari.ai/api"
               className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas px-3 font-mono text-xs text-ink disabled:opacity-50 focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             />
@@ -171,7 +185,7 @@ export function OtariObservabilityPanel({
               type="password"
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
-              placeholder={hasVirtualKey ? '•••••••••••••••• (enter new key to replace)' : 'otari-mk-...'}
+              placeholder={hasVirtualKey ? '•••••••••••••••• (enter new key to replace)' : 'otk_... (or otari-mk-...)'}
               className="min-h-[44px] w-full rounded-lg border border-control-border bg-canvas px-3 font-mono text-xs text-ink focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             />
           </label>
@@ -245,7 +259,12 @@ export function OtariObservabilityPanel({
               Clear Stored Key
             </button>
           )}
-          {testStatus && (
+          {validationError && (
+            <span id={baseUrlErrorId} role="alert" className="text-sm font-medium text-danger-ink">
+              {validationError}
+            </span>
+          )}
+          {testStatus && !validationError && (
             <span role="status" aria-live="polite" className="text-sm font-medium text-ink-muted">
               {testStatus}
             </span>

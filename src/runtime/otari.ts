@@ -1,4 +1,5 @@
 import { sanitizeForExternalBoundary, type SlyDataVault } from './sly-data';
+import { validateHttpOrigin } from './url-safety';
 
 export type OtariPreset =
   | 'local_deterministic'
@@ -100,13 +101,9 @@ export function normalizeOtariChatCompletionsUrl(baseUrl: string, preset: OtariP
     candidate = `${trimmed}/v1/chat/completions`;
   }
 
-  const parsed = new URL(candidate);
-  const isLocalHttp =
-    parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
-  if (parsed.protocol !== 'https:' && !isLocalHttp) {
-    throw new Error(`Disallowed Otari endpoint protocol '${parsed.protocol}'; HTTPS is required`);
-  }
-  return parsed.toString();
+  const currentIsHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
+  const allowLocalhost = preset === 'otari_self_hosted' || !currentIsHttps;
+  return validateHttpOrigin(candidate, { allowLocalhost, label: 'Otari endpoint' });
 }
 
 function estimateCostCents(promptChars: number, completionTokens = 256): number {

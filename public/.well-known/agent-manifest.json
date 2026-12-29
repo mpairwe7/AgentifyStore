@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "publisher": {
     "name": "AgentifyStore",
-    "origin": "https://agentifystore.example",
-    "did": "did:web:agentifystore.example"
+    "origin": "https://agentifystore.vercel.app",
+    "did": "did:web:agentifystore.vercel.app"
   },
   "front_agent": "store_concierge",
   "network_definition": "/networks/agentify_store.network.json",
@@ -66,7 +66,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "NDWiKY-6xAYcWmR3RcvRnYMLpyLBGiojknSLOrJTho36e8m14qMQTYFbqW7-87xVtk-0w7emSdbOTPKj2JEdDw"
+      "signature": "rsJtLAncChYrlcqdWxNnQ7F8Y4vbTWZbbRat1OYq7ivgZQpdvHnMW6Bv2O34kX-HncTIVJ_kfPlZ6WLslVUYAw"
     }
   ]
 }

@@ -14,7 +14,7 @@
           "version": "2026-08-25",
           "spec": "https://ucp.dev/specs/shopping/mcp",
           "transport": "mcp",
-          "endpoint": "stdio://server.mcp_server",
+          "endpoint": "https://agentifystore.vercel.app/mcp",
           "schema": "https://ucp.dev/services/shopping/mcp.openrpc.json"
         }
       ]
@@ -86,7 +86,7 @@
   "signatures": [
     {
       "protected": "eyJhbGciOiJFZERTQSIsImNhbm9uIjoiamNzLXJmYzg3ODUiLCJpYXQiOiIyMDI2LTEyLTIwVDAwOjAwOjAwWiIsImtpZCI6ImFnZW50aWZ5c3RvcmUtZGVtby0yMDI2LTEyIiwidHlwIjoiSldTIn0",
-      "signature": "enAPgn6o469ZZxdj4q267jdxiPyl8GD0pAQHCz6Xq75nlujEH9qG8eC78Xs2pMM4Ah5BUn9vlJSbrcqkzkjjBw"
+      "signature": "54gdYWFTBKLAThZa4dQV0NyeOHn6D3tJamEPETJr20B5cTHeFYPEi8jV0ps_9_EcK62lyz2iYivb9SakFBYIBg"
     }
   ]
 }

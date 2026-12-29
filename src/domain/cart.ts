@@ -90,12 +90,32 @@ export function clearCart(): readonly CartItem[] {
   return [];
 }
 
+function aggregateCartQuantities(items: readonly CartItem[]): Map<ProductId, number> {
+  const totalsById = new Map<ProductId, number>();
+  for (const item of items) {
+    if (!Number.isInteger(item.quantity) || item.quantity <= 0) continue;
+    const product = getProductById(item.productId);
+    if (!product) continue;
+    const prev = totalsById.get(product.id) ?? 0;
+    const capped = Math.min(prev + item.quantity, product.stock);
+    if (capped > 0) {
+      totalsById.set(product.id, capped);
+    }
+  }
+  return totalsById;
+}
+
+function formatFingerprint(aggregated: ReadonlyMap<ProductId, number>): string {
+  return (
+    [...aggregated.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([productId, quantity]) => `${productId}:${quantity}`)
+      .join('|') || 'empty'
+  );
+}
+
 export function computeCartFingerprint(items: readonly CartItem[]): string {
-  const sorted = [...items]
-    .filter((item) => item.quantity > 0)
-    .sort((a, b) => a.productId.localeCompare(b.productId))
-    .map((item) => `${item.productId}:${item.quantity}`);
-  return sorted.join('|') || 'empty';
+  return formatFingerprint(aggregateCartQuantities(items));
 }
 
 export function computeCartTotals(
@@ -110,12 +130,10 @@ export function computeCartTotals(
   let floorTotalCents = 0;
   let totalWeightGrams = 0;
 
-  for (const item of items) {
-    if (item.quantity <= 0) continue;
-    const product = getProductById(item.productId);
+  const aggregated = aggregateCartQuantities(items);
+  for (const [productId, qty] of aggregated.entries()) {
+    const product = getProductById(productId);
     if (!product) continue;
-    const qty = Math.min(item.quantity, product.stock);
-    if (qty <= 0) continue;
 
     const lineSubtotalCents = product.priceCents * qty;
     const lineFloorCents = product.minFloorCents * qty;
@@ -168,6 +186,6 @@ export function computeCartTotals(
     shippingCents,
     totalCents,
     totalWeightGrams,
-    cartFingerprint: computeCartFingerprint(items),
+    cartFingerprint: formatFingerprint(aggregated),
   };
 }

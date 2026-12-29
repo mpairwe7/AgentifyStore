@@ -116,9 +116,15 @@ export function App() {
 
   const handleAddToCart = useCallback(
     (productId: string, quantity = 1) => {
-      addToCart(productId, quantity);
+      const res = addToCart(productId, quantity);
       const found = products.find((p) => p.id === productId);
-      pushToast(found ? `Added ${found.name} to cart` : 'Added item to cart');
+      if (res.error) {
+        pushToast(res.error);
+      } else if (res.clamped) {
+        pushToast(found ? `Max stock reached for ${found.name}` : 'Max stock reached');
+      } else {
+        pushToast(found ? `Added ${found.name} to cart` : 'Added item to cart');
+      }
     },
     [addToCart, products, pushToast],
   );
@@ -476,6 +482,12 @@ export function App() {
               completedReceipt={store.completedReceipt}
               signing={store.signingApproval}
               error={store.approvalError}
+              receiptNeonSync={store.receiptNeonSync}
+              onVerifyReplayGuard={store.verifyReceiptReplayGuard}
+              onQuickAssemble={() => {
+                store.declineApproval();
+                void store.sendPrompt('Assemble a creator desk kit under $650 and negotiate 12% off');
+              }}
               onApproveAndSign={(rail) => void store.approveAndSignCheckout(rail)}
               onDecline={store.declineApproval}
               onCloseReceipt={store.clearCompletedReceipt}
